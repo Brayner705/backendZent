@@ -68,6 +68,22 @@ router.put("/:user_id", async (req, res)=> {
     const {nameGoal, totalToSaved} = req.body
 
     try {
+        const goalFind = await Goals.findOne({user_id, nameGoal}).select('nameGoal totalGoal totalSaved percentage -_id')
+
+        if(!goalFind){
+            return res.status(404).json({
+                "message": "No se encontro la meta"
+            })
+        }
+
+        const restGoal =  (goalFind.totalGoal - goalFind.totalSaved) - totalToSaved
+        if(restGoal < 0 ){
+            return res.status(401).json({
+                "message": "Ya has cumplido con esta meta",
+                goals: goalFind,
+                "iscomplete": true
+            })
+        }
 
         const goal = await Goals.updateOne({
             user_id: user_id,nameGoal: nameGoal}, 

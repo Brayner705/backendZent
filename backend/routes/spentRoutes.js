@@ -134,7 +134,7 @@ router.get('/:user_id', async (req, res) => {
 });
 
 // functions
-const saveWeekSpent = async (userSpent, money) => {
+export const saveWeekSpent = async (userSpent, money) => {
   // Calculando el total de la semana actual
   const currentDate = new Date();
 
@@ -168,7 +168,7 @@ const saveWeekSpent = async (userSpent, money) => {
     userSpent.totalWeek4Spent +
     userSpent.totalWeek5Spent;
 
-  return totalSpent;
+  return totalSpent.toFixed(2);
 };
 
 export default router;

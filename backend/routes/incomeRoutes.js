@@ -122,7 +122,7 @@ router.get('/history/user/limit/:user_id', async (req, res) => {
 });
 
 //functions
-const saveWeekIncome = (user, money) => {
+export const saveWeekIncome = (user, money) => {
   // Calculando el total de la semana actual
   const currentDate = new Date();
 

@@ -11,6 +11,9 @@ export const connectDB = async () => {
 
         console.log("MongoDB connected successfully");
     } catch (error) {
+        if(error.code == "ETIMEOUT"){
+            console.error("Se ha tardado mucho en hacer la conexion, por favor verifica tu conexion a internet.")
+        }
         console.error("MongoDB connection failed:", error);
         process.exit(1);
     }

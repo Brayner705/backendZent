@@ -1,5 +1,10 @@
 import express from 'express';
 import { Debts } from '../models/debts.js';
+import { Spent } from '../models/spent.js';
+import { User } from '../models/user.js';
+import { Loans } from '../models/loans.js';
+import { History } from '../models/history.js';
+import { saveWeekSpent } from './spentRoutes.js';
 
 const router = express.Router();
 
@@ -44,7 +49,7 @@ router.post('/:user_id', async (req, res) => {
       });
     }
 
-    const {_id, ...debtData } = newDebt.toObject();
+    const { _id, ...debtData } = newDebt.toObject();
 
     // Save the new debt to the database
     await newDebt.save();
@@ -60,42 +65,91 @@ router.post('/:user_id', async (req, res) => {
 // Update debt
 router.put('/:id_user', async (req, res) => {
   const { id_user } = req.params;
-  const { nameDebt, amountPaid } = req.body;
+  const { nameDebt, amountPaid, coinSelected, bcvPrice } = req.body;
 
   try {
     // Find the debt by name and user_id
-    const debt = await Debts.findOne({ user_id: id_user, nameDebts: nameDebt });
+    const debt = await Debts.findOne({ user_id: id_user, nameDebts: nameDebt }).select(
+      '-user_id -__v -interest',
+    );
 
-    if (!debt) return res.status(404).json({ message: 'Debt not found', status: 'error' });
+    const spent = await Spent.findOne({ user_id: id_user });
+    const user = await User.findOne({ _id: id_user });
+
+    if (!user) {
+      return res.status(404).json({ message: 'Usuario no encontrado' });
+    }
+
+    if (!spent) return res.status(404).json({ message: 'Usuario de gasto no encontrado' });
+
+    if (!debt) return res.status(404).json({ message: 'Deuda no encontrada', status: 'error' });
+
+    const conversion = Number((amountPaid * bcvPrice).toFixed(2));
+    if (coinSelected == 'Bs') {
+      user.totalMoney -= conversion;
+
+      const history = new History({
+        user_id: id_user,
+        nameMovement: 'Deuda',
+        typeOperation: 'Spent',
+        money: conversion.toFixed(2),
+      });
+
+      await saveWeekSpent(spent, conversion);
+      await history.save();
+    } else {
+      user.totalMoney -= amountPaid;
+
+      const history = new History({
+        user_id: id_user,
+        nameMovement: 'Deuda',
+        typeOperation: 'Spent',
+        money: conversion.toFixed(2),
+      });
+      await saveWeekSpent(spent, amountPaid);
+      await history.save();
+    }
+
+    await user.save();
+
+    const restDebt = debt.totalDebt - debt.totalPaid - amountPaid;
+
+    if (restDebt < 0) {
+      return res
+        .status(401)
+        .json({ message: 'El monto ingresado excede el monto de la deuda', status: 'error', debt });
+    }
 
     // Update the debt with the new paid amount
     if (debt.interest == 0) {
       debt.totalPaid += amountPaid;
       debt.totalDebt -= amountPaid;
-      debt.percentagePaid = (debt.totalPaid / debt.saveDebtTotal) * 100;
+      debt.percentagePaid = Math.round((debt.totalPaid / debt.saveDebtTotal) * 100);
     } else {
-      let pagoCapital = 0
-      if(amountPaid > debt.totalDebt) {
+      let pagoCapital = 0;
+      if (amountPaid > debt.totalDebt) {
         pagoCapital = amountPaid - debt.totalDebt;
         debt.totalDebt = 0;
-      }else{
+      } else {
         pagoCapital = 0;
         debt.totalDebt -= amountPaid;
       }
 
       debt.totalPaid += amountPaid;
 
-      if(pagoCapital > 0) {
+      if (pagoCapital > 0) {
         debt.saveDebtTotal -= pagoCapital;
 
-        if(debt.saveDebtTotal < 0) {
+        if (debt.saveDebtTotal < 0) {
           debt.saveDebtTotal = 0;
         }
       }
 
-      debt.percentagePaid = ((debt.saveDebtTotal - debt.totalDebt) / debt.saveDebtTotal) * 100;
+      debt.percentagePaid = Math.round(
+        ((debt.saveDebtTotal - debt.totalDebt) / debt.saveDebtTotal) * 100,
+      );
 
-      console.log("porcentaje por pagar: ", debt.percentagePaid);
+      console.log('porcentaje por pagar: ', debt.percentagePaid);
     }
 
     // if (debt.totalDebt <= 0) {
@@ -108,8 +162,11 @@ router.put('/:id_user', async (req, res) => {
     await debt.save();
     const currentDebts = await Debts.find({ user_id: id_user }).select('-user_id -__v -interest');
 
-    res.status(200).json({ message: 'Debt updated successfully', status: 'success', currentDebts, debt });
+    res
+      .status(200)
+      .json({ message: 'Debt updated successfully', status: 'success', currentDebts, debt });
   } catch (error) {
+    console.log(error);
     res.status(500).json({ message: 'Error updating debt', status: 'error' });
   }
 });
@@ -122,7 +179,6 @@ router.get('/:id_user', async (req, res) => {
     const userDebts = await Debts.find({ user_id: id_user }).select('-user_id -__v -interest');
 
     res.status(200).json({ userDebts, status: 'success' });
-
   } catch (error) {
     console.error('Error fetching debts:', error);
     res.status(500).json({ message: 'Error fetching debts', status: 'error' });
