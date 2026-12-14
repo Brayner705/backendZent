@@ -111,7 +111,6 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se pued
 - [ ] Sustituir `localStorage` para el token por cookies httpOnly (o documentar el riesgo de XSS).
 - [ ] Migrar a zoneless (`provideZonelessChangeDetection`) y quitar `zone.js`.
 - [ ] Extraer la lógica de gráficas semanales duplicada entre `income` y `bills`.
-- [ ] Paginación/filtros en historial desde el backend.
 
 ## ✅ Fase 5 — UI/UX y accesibilidad (hecha y validada con capturas)
 
@@ -131,15 +130,16 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se pued
 - [x] **Tasas BCV/paralelo vía backend** (`GET /exchange-rate`, caché de 10 min): se corrigió el bloqueo CORS de la API externa y el tablero ya muestra las tasas reales.
 - [x] Corregido que un enlace directo o recarga en `/income`, `/debts`, etc. redirigiera al tablero.
 - [x] Corregido el selector de moneda (estaba asignando sobre un `signal`) y el "total" de deuda (mostraba el pendiente como si fuera el original).
-- [x] Validación visual real con Chrome headless: **13/13 comprobaciones OK**, sin errores de consola, capturas de las 16 pantallas/diálogos.
+- [x] **Historial completo** (`/history`): filtros por tipo, rango de fechas y búsqueda; paginación (10/20/50); **incluye los movimientos archivados**; exportación **CSV** con BOM y protección contra fórmulas. Accesible desde "Ver historial" en el tablero.
+- [x] **Capacitor nativo:** botón atrás de Android (`@capacitor/app`), status bar (`@capacitor/status-bar`), splash (`@capacitor/splash-screen`) y `KeyboardResize.Body` en lugar de `None`. `cap sync android` ejecutado.
+- [x] Decisión de navegación: se mantienen **6 pestañas**; el historial se abre desde el tablero para no añadir una séptima.
+- [x] Corregido el estado vacío de la meta en el tablero cuando la cuenta aún no tiene ninguna.
+- [x] Validación: **13/13** pruebas de API del historial (archivo incluido, filtros, fechas inválidas, CSV), **8/8** comprobaciones visuales del historial, **13/13** smoke previo, sin errores de consola.
 
 ### Fase 5 — Pendiente
 
-- [ ] Paginación/filtros y exportación de historial (hoy limitado a 5 movimientos).
-- [ ] Capacitor: botón atrás de Android (`@capacitor/app`), status bar, splash y revisar `KeyboardResize.None`.
-- [ ] Decidir si la navegación inferior pasa de 6 a 5 ítems (la guía móvil recomienda máximo 5) o se mantiene con 6.
-- [ ] Revisar contraste con una herramienta automatizada (axe/Lighthouse) además de la validación manual.
-- [ ] Internacionalización (los textos están en español y hardcodeados).
+- [ ] Auditoría automática con **axe/Lighthouse** además de la validación manual.
+- [ ] Internacionalización (los textos siguen hardcodeados en español).
 
 ## ✅ Fase 6 — Infraestructura (hecha y validada con MongoDB local)
 
