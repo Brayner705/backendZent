@@ -73,26 +73,26 @@ Abre `http://localhost:4200/`.
 
 ### Frontend
 
-| Comando             | Descripción                             |
-| ------------------- | --------------------------------------- |
-| `pnpm start`        | Servidor de desarrollo                  |
-| `pnpm build`        | Build de producción                     |
-| `pnpm test`         | Tests con Karma/ChromeHeadless          |
-| `pnpm lint`         | ESLint + reglas de Angular              |
-| `pnpm format`       | Prettier sobre el proyecto              |
-| `pnpm format:check` | Verifica el formato sin escribir        |
+| Comando             | Descripción                      |
+| ------------------- | -------------------------------- |
+| `pnpm start`        | Servidor de desarrollo           |
+| `pnpm build`        | Build de producción              |
+| `pnpm test`         | Tests con Karma/ChromeHeadless   |
+| `pnpm lint`         | ESLint + reglas de Angular       |
+| `pnpm format`       | Prettier sobre el proyecto       |
+| `pnpm format:check` | Verifica el formato sin escribir |
 
 ### Backend
 
-| Comando                    | Descripción                                              |
-| -------------------------- | -------------------------------------------------------- |
-| `npm run dev`              | Servidor con recarga automática                          |
-| `npm start`                | Servidor en producción                                  |
-| `npm test`                 | Tests con `node:test`                                    |
-| `npm run migrate:indexes`  | Sincroniza índices (incluye `historyarchives`)           |
-| `npm run audit:loans`      | Reporte de préstamos duplicados/inconsistentes (solo lectura) |
-| `npm run tasks:daily`      | Ejecuta las tareas diarias manualmente                   |
-| `npm run tasks:daily -- --force` | Fuerza todas las tareas (solo desarrollo/pruebas) |
+| Comando                          | Descripción                                                   |
+| -------------------------------- | ------------------------------------------------------------- |
+| `npm run dev`                    | Servidor con recarga automática                               |
+| `npm start`                      | Servidor en producción                                        |
+| `npm test`                       | Tests con `node:test`                                         |
+| `npm run migrate:indexes`        | Sincroniza índices (incluye `historyarchives`)                |
+| `npm run audit:loans`            | Reporte de préstamos duplicados/inconsistentes (solo lectura) |
+| `npm run tasks:daily`            | Ejecuta las tareas diarias manualmente                        |
+| `npm run tasks:daily -- --force` | Fuerza todas las tareas (solo desarrollo/pruebas)             |
 
 ## API
 

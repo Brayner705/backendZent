@@ -49,25 +49,29 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se pued
 - [x] Test base de Angular actualizado; **Karma: 1/1 SUCCESS**.
 - [x] Smoke test de UI con Chrome headless: home, login, registro, guard y wildcard **7/7 OK**, sin errores de consola.
 
-## ✅ Fase 3 — Git y base del proyecto (parcial)
+## ✅ Fase 3 — Proyecto y calidad (hecha)
 
-- [x] `.gitignore` reescrito: ya no ignora el frontend; sí ignora `node_modules`, `dist`, `.angular`, `.env`, PDFs y builds de Android.
+- [x] `.gitignore` reescrito: ya no ignora el frontend; sí ignora `node_modules`, `dist`, `.angular`, `.env`, PDFs, builds y `android/app/release`.
 - [x] PDFs con datos financieros fuera del índice de Git.
-- [x] `npm test` del backend funciona (17/17: importes + fechas/semanas).
-- [x] Scripts `start`, `dev`, `test`, `migrate:indexes`, `tasks:daily`, `audit:loans` en el backend.
-- [ ] **Hacer el primer commit del frontend** (`git add -A`), incluyendo `src/`, `angular.json`, `package.json`, `android/`, etc.
-- [ ] ESLint (`angular-eslint`) + Prettier con scripts `lint`/`format`.
-- [ ] Unificar gestor de paquetes (frontend pnpm, backend npm).
-- [ ] Más tests de componentes/servicios y E2E de flujos autenticados.
-- [ ] Actualizar `README.md` con setup real (env, backend, Capacitor).
-- [ ] Borrar `test.js` y `backend/logica vieja.ts` (el `testCron.js` ya se eliminó).
+- [x] **Proyecto versionado**: 5 commits (`chore` de setup, frontend, backend, artefactos Android y docs). Árbol de trabajo limpio.
+- [x] **ESLint** con flat config de `angular-eslint` y **Prettier**; scripts `lint`, `format`, `format:check`. `pnpm lint` pasa sin errores.
+- [x] Tests de frontend: app + utilidades de importes y contraste (**7/7**). Backend **17/17**.
+- [x] `README.md` reescrito con setup real, variables, scripts, API, cron, despliegue y seguridad.
+- [x] Eliminados `test.js`, `backend/logica vieja.ts`, `testCron.js`, el generador de PDFs y los artefactos de release de Android.
+- [x] Decisión de gestores: **pnpm en el frontend y npm en el backend** para no romper el build independiente de Vercel.
+
+### Fase 3 — Pendiente
+
+- [ ] **CI (GitHub Actions)**: `pnpm lint`, `pnpm build`, `pnpm test`, `npm test` en cada PR.
+- [ ] Automatizar los E2E de dinero/jobs (hoy validados manualmente contra MongoDB local/Atlas) dentro de CI con un replica set de servicio.
+- [ ] Ampliar cobertura de tests de componentes y servicios de Angular.
 
 ---
 
 ## ⚠️ Requiere tu acción (antes de desplegar)
 
 - [!] **Rotar la contraseña de MongoDB en Atlas.** La actual sigue en `.env` desde el inicio y quedó expuesta. Actualiza `MONGO_URL` en local y en Vercel.
-- [!] **Revisar la whitelist de Atlas.** Durante la fase 6 la conexión volvió a fallar con “IP not whitelisted” tras el reinicio del entorno. Añade la IP actual (o usa `0.0.0.0/0` solo temporalmente).
+- [!] **Revisar la whitelist de Atlas.** La conexión volvió a fallar con “IP not whitelisted” tras el reinicio del entorno. Añade la IP actual (o usa `0.0.0.0/0` solo temporalmente).
 - [!] **Configurar en Vercel:** `JWT_SECRET`, `CORS_ORIGINS` y **`CRON_SECRET`** (Vercel Cron lo usa para autenticar `/tasks/daily`).
 - [!] **Ejecutar la migración de índices** con la base accesible (incluye `historyarchives`):
   ```bash
@@ -76,11 +80,7 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se pued
   npm run audit:loans
   ```
   El auditor es solo lectura: revisa duplicados de préstamos y montos imposibles antes de decidir si se crea el índice único.
-- [!] **Commit del frontend y del backend:**
-  ```bash
-  git add -A
-  git commit -m "security + money integrity + UX + serverless cron/archive"
-  ```
+- [!] **Subir los commits al remoto** (`git push`). Los 4 commits están hechos en local.
 - [!] Tras desplegar, todos los usuarios deberán iniciar sesión de nuevo (cambia el secreto y el formato del token).
 
 ---
