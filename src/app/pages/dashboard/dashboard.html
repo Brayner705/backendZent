@@ -33,7 +33,7 @@
     <div class="goal">
       <h4>Metas de ahorro</h4>
       <a class="mainGoal" routerLink="/goal" aria-label="Ver metas de ahorro">
-        <h3>{{ nameGoal }}</h3>
+        <h3>{{ nameGoal || 'No hay metas establecidas' }}</h3>
         <div class="containerBar" aria-hidden="true">
           <div class="fillBar" [style.width.%]="percentage">{{ percentage }}%</div>
         </div>
@@ -41,7 +41,13 @@
     </div>
 
     <div class="lastMovement">
-      <h4>Últimos movimientos</h4>
+      <div class="lastMovement__header">
+        <h4>Últimos movimientos</h4>
+        <a routerLink="/history" class="link-more">
+          Ver historial
+          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+        </a>
+      </div>
 
       @if (existHistory) {
         <div class="containerLastMovement">

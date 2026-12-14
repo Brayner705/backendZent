@@ -75,13 +75,42 @@
 }
 
 .goal > h4,
-.lastMovement > h4 {
+.lastMovement__header h4 {
   margin: 0 0 10px;
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--secundaryText);
+}
+
+.lastMovement__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lastMovement__header h4 {
+  margin: 0;
+}
+
+.link-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--textLink);
+  white-space: nowrap;
+}
+
+.link-more i {
+  font-size: 0.68rem;
+}
+
+.link-more:hover {
+  color: var(--primaryText);
 }
 
 .mainGoal,

@@ -41,6 +41,11 @@ export const routes: Routes = [
     canActivate: [authGuardGuard],
   },
   {
+    path: 'history',
+    loadComponent: () => import('./pages/history/history').then((m) => m.HistoryPage),
+    canActivate: [authGuardGuard],
+  },
+  {
     path: 'dashboard',
     loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.Dashboard),
     canActivate: [authGuardGuard],

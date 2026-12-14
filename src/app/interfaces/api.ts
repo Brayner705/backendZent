@@ -29,6 +29,16 @@ export interface DashboardResponse {
   goal: Pick<Goal, 'nameGoal' | 'percentage'>;
 }
 
+export interface HistoryPageResponse {
+  items: HistoryEntry[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+  hasNext: boolean;
+  hasPrev: boolean;
+}
+
 export interface IncomeSummaryResponse {
   week1: number;
   week2: number;
