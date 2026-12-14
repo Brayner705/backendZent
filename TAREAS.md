@@ -1,0 +1,165 @@
+# Tareas — ZentDinero
+
+Última actualización: 2026-12-14
+
+Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se puede hacer desde el código).
+
+---
+
+## ✅ Fase 1 — Seguridad (hecha)
+
+- [x] Middleware `requireAuth` que valida el JWT y expone `req.userId` (`backend/auth.js`).
+- [x] JWT firmado con `sub: user._id`; rutas sin `:user_id` en la URL (se cierra el IDOR).
+- [x] Interceptor en Angular que envía `Authorization: Bearer` y maneja el 401 (`src/app/interceptors/auth-interceptor.ts`).
+- [x] Logout en Ajustes del dashboard y estado de sesión compartido.
+- [x] Helmet, CORS restringido, rate limit en login/registro, límite de body, handlers 404/error global.
+- [x] Validación de tipos en login/registro (bloquea NoSQL injection); login unificado a 401.
+- [x] Hash de contraseña oculto (`select: false` + `toJSON`).
+- [x] Logs que imprimían token/secreto/headers eliminados.
+- [x] `JWT_SECRET` rotado en `.env` local + `backend/.env.example`.
+- [x] `app.js` separado de `main.js` para testear sin conexión.
+
+## ✅ Fase 2 — Integridad del dinero (hecha y validada)
+
+- [x] Helper `backend/utils/money.js` + tests (`parseAmount`, `round2`, `percentage`, sumas/restas). **9/9 OK.**
+- [x] Todos los endpoints validan y normalizan importes (income, spent, debts, loans, goals, history).
+- [x] Se acabó la concatenación de strings (`totalMoney += "10.000,50"`).
+- [x] El frontend convierte los valores de las máscaras a `number` antes de enviarlos.
+- [x] Deudas: se valida el sobrepago **antes** de tocar saldo/historial.
+- [x] Deudas: corregido `.select('-interest')` que forzaba siempre la rama de interés.
+- [x] Deudas/préstamos: porcentajes 0–100 y redondeo a 2 decimales.
+- [x] Préstamos: corregido el doble descuento del endpoint legacy; abonos validados antes de acreditar.
+- [x] Metas: porcentaje calculado en servidor y validación de montos.
+- [x] Historial: el importe registrado coincide con lo realmente descontado/acreditado.
+- [x] `nameDebts`/`nameGoal`: únicos por usuario, no globalmente.
+- [x] Índices compuestos en deudas, metas, préstamos e historial.
+- [x] **Migración de índices ejecutada en la base real** (`npm run migrate:indexes`): se eliminaron `nameDebts_1` y `nameGoal_1` globales.
+- [x] **E2E real contra MongoDB: 29/29 pruebas OK** (ingresos, gastos, metas, deudas, préstamos, sobrepagos, aislamiento entre usuarios e índices compuestos).
+
+## ✅ Fase 4 — Arquitectura (hecha)
+
+- [x] `AuthService` (god service) dividido en `SessionService`, `IncomeService`, `SpentService`, `DebtService`, `LoanService` y `GoalService`.
+- [x] Saldo movido a `services/balance.ts`; estado de sesión en `services/session.ts`.
+- [x] Respuestas HTTP tipadas (`interfaces/api.ts`, `debts.ts`, `goal.ts`, `loan.ts`, `history.ts`); se eliminaron los `any` de las llamadas.
+- [x] Formularios tipados con `NonNullableFormBuilder` y `getRawValue()`.
+- [x] Lazy loading de todas las rutas (`loadComponent`). **Bundle inicial: 493 kB → 402 kB.**
+- [x] `environment.ts` / `environment.prod.ts` + `fileReplacements`; eliminada la URL hardcodeada (`Enpoints.ts`).
+- [x] Eliminado el `inject(App)` residual y el `setInterval` eterno de las tasas; ahora `ExchangeRateService.refresh()` con manejo de errores y sin logs.
+- [x] Archivos obsoletos eliminados (`auth.ts`, `api-dolar-price.ts`, `Enpoints.ts`, interfaces viejas).
+- [x] Test base de Angular actualizado; **Karma: 1/1 SUCCESS**.
+- [x] Smoke test de UI con Chrome headless: home, login, registro, guard y wildcard **7/7 OK**, sin errores de consola.
+
+## ✅ Fase 3 — Git y base del proyecto (parcial)
+
+- [x] `.gitignore` reescrito: ya no ignora el frontend; sí ignora `node_modules`, `dist`, `.angular`, `.env`, PDFs y builds de Android.
+- [x] PDFs con datos financieros fuera del índice de Git.
+- [x] `npm test` del backend funciona (17/17: importes + fechas/semanas).
+- [x] Scripts `start`, `dev`, `test`, `migrate:indexes`, `tasks:daily`, `audit:loans` en el backend.
+- [ ] **Hacer el primer commit del frontend** (`git add -A`), incluyendo `src/`, `angular.json`, `package.json`, `android/`, etc.
+- [ ] ESLint (`angular-eslint`) + Prettier con scripts `lint`/`format`.
+- [ ] Unificar gestor de paquetes (frontend pnpm, backend npm).
+- [ ] Más tests de componentes/servicios y E2E de flujos autenticados.
+- [ ] Actualizar `README.md` con setup real (env, backend, Capacitor).
+- [ ] Borrar `test.js` y `backend/logica vieja.ts` (el `testCron.js` ya se eliminó).
+
+---
+
+## ⚠️ Requiere tu acción (antes de desplegar)
+
+- [!] **Rotar la contraseña de MongoDB en Atlas.** La actual sigue en `.env` desde el inicio y quedó expuesta. Actualiza `MONGO_URL` en local y en Vercel.
+- [!] **Revisar la whitelist de Atlas.** Durante la fase 6 la conexión volvió a fallar con “IP not whitelisted” tras el reinicio del entorno. Añade la IP actual (o usa `0.0.0.0/0` solo temporalmente).
+- [!] **Configurar en Vercel:** `JWT_SECRET`, `CORS_ORIGINS` y **`CRON_SECRET`** (Vercel Cron lo usa para autenticar `/tasks/daily`).
+- [!] **Ejecutar la migración de índices** con la base accesible (incluye `historyarchives`):
+  ```bash
+  cd backend
+  npm run migrate:indexes
+  npm run audit:loans
+  ```
+  El auditor es solo lectura: revisa duplicados de préstamos y montos imposibles antes de decidir si se crea el índice único.
+- [!] **Commit del frontend y del backend:**
+  ```bash
+  git add -A
+  git commit -m "security + money integrity + UX + serverless cron/archive"
+  ```
+- [!] Tras desplegar, todos los usuarios deberán iniciar sesión de nuevo (cambia el secreto y el formato del token).
+
+---
+
+## ✅ Fase 2 — Integridad y consistencia (hecha y validada)
+
+- [x] **Transacciones de MongoDB** en ingresos, gastos, abonos de deuda y abonos de préstamo. Todas las escrituras de una operación se confirman o se revierten juntas.
+- [x] **Fallback para MongoDB sin replica set:** si el servidor no soporta transacciones (mongod local estándar), la operación se ejecuta sin sesión en vez de fallar. Probado en ambos escenarios.
+- [x] **Tasa de cambio del servidor en pagos:** deudas y préstamos ya no aceptan `bcvPrice` del cliente; usan el servicio cacheado del backend. Un `bcvPrice` manipulado se ignora (probado con valor falso 1).
+- [x] Frontend actualizado: `DebtUpdateInterface` y `LoanPayment` ya no envían la tasa.
+- [x] **Semana del mes en `America/Caracas`** en ingresos y gastos (`getWeekOfMonthCaracas`), sin depender de la zona horaria del servidor.
+- [x] **Nombres de préstamo duplicados rechazados** en la API (409) para que los abonos por nombre no sean ambiguos.
+- [x] **Auditor de préstamos** (`npm run audit:loans`): reporta nombres duplicados por usuario y montos/porcentajes imposibles sin modificar datos. Probado con datos inconsistentes.
+- [x] Validación: **17/17 tests unitarios**, **23/23 E2E con transacciones reales** (incluye rollback forzado), **9/9 fallback sin replica set**, build del frontend OK.
+
+### Fase 2 — Pendiente
+
+- [ ] **Unificar el modelo de moneda (decisión de producto).** Hoy `totalMoney` es un único saldo y las deudas/préstamos se descuentan convirtiendo Bs con el dólar; el selector de moneda no convierte montos históricos. Opciones: una moneda base por cuenta, o saldos separados por moneda. Requiere migración de datos y cambios de UI.
+- [ ] **Céntimos enteros o `Decimal128`.** Hoy se mitiga con `round2`; eliminarlo del todo requiere migrar los campos y el contrato de la API.
+- [ ] **Índice único de `nameLoand`** una vez ejecutado el auditor y deduplicados los datos históricos. La API ya bloquea duplicados nuevos.
+- [ ] Revisar meses con **sexta semana**: el modelo solo tiene `totalWeek1..5` y la sexta cae en la semana 5.
+- [ ] Ejecutar `npm run audit:loans` contra la base real cuando Atlas esté accesible.
+
+## 🔜 Fase 4 — Pendiente
+
+- [ ] Sustituir `localStorage` para el token por cookies httpOnly (o documentar el riesgo de XSS).
+- [ ] Migrar a zoneless (`provideZonelessChangeDetection`) y quitar `zone.js`.
+- [ ] Extraer la lógica de gráficas semanales duplicada entre `income` y `bills`.
+- [ ] Paginación/filtros en historial desde el backend.
+
+## ✅ Fase 5 — UI/UX y accesibilidad (hecha y validada con capturas)
+
+- [x] Sistema de diseño global: tokens de color/espaciado/radio/sombra, tipografía (Public Sans + Roboto Mono para importes), foco visible, `prefers-reduced-motion`, scrollbars y safe areas.
+- [x] Shell con `100dvh`, navegación inferior rediseñada (6 ítems, 50px de alto, `aria-current`, foco y labels), skip link y gestión de foco al navegar.
+- [x] Toasts propios (`ToastService` + contenedor `aria-live`): confirmaciones auto-dismiss, **errores persistentes hasta cerrarlos**, botón de cierre de 44px.
+- [x] `alert()`/`confirm()` eliminados por completo.
+- [x] Diálogos accesibles (`ModalDirective`): `role="dialog"`, `aria-modal`, foco inicial en el primer campo, trampa de Tab, cierre con Escape y retorno del foco.
+- [x] Botones reales con `aria-label` en todos los iconos (nav, ajustes, cerrar modales, toasts); tarjetas clicables como `<button>` semánticos.
+- [x] Formularios con **etiquetas visibles**, `autocomplete`, `inputmode`, errores inline y sin borrar los datos al fallar.
+- [x] Estados vacíos consistentes en tablero, ingresos, gastos, deudas, ahorro y préstamos.
+- [x] `index.html`: `lang="es"`, descripción, `theme-color`, `viewport-fit=cover`; se eliminó Josefin Sans y se mantienen solo las dos fuentes usadas.
+- [x] Contraste del tema configurable validado (mínimo 4,5:1) con aviso persistente si no cumple; se descarta el tema no guardado en vez de usar `confirm()`.
+- [x] Textos corregidos: "Deuda pagada", "Iniciar sesión", "Regístrate", "Hola, {{ username }}", "Préstamo", "Gráfica", etc.
+- [x] Rediseño de Home, Login/Registro, Dashboard, Ingresos, Gastos, Deudas, Ahorro y Por cobrar con tarjetas, jerarquía tipográfica y layout móvil.
+- [x] Gráficas: sin toolbar, labels legibles, sin rotación, animación más corta y `role="img"` con descripción.
+- [x] **Tasas BCV/paralelo vía backend** (`GET /exchange-rate`, caché de 10 min): se corrigió el bloqueo CORS de la API externa y el tablero ya muestra las tasas reales.
+- [x] Corregido que un enlace directo o recarga en `/income`, `/debts`, etc. redirigiera al tablero.
+- [x] Corregido el selector de moneda (estaba asignando sobre un `signal`) y el "total" de deuda (mostraba el pendiente como si fuera el original).
+- [x] Validación visual real con Chrome headless: **13/13 comprobaciones OK**, sin errores de consola, capturas de las 16 pantallas/diálogos.
+
+### Fase 5 — Pendiente
+
+- [ ] Paginación/filtros y exportación de historial (hoy limitado a 5 movimientos).
+- [ ] Capacitor: botón atrás de Android (`@capacitor/app`), status bar, splash y revisar `KeyboardResize.None`.
+- [ ] Decidir si la navegación inferior pasa de 6 a 5 ítems (la guía móvil recomienda máximo 5) o se mantiene con 6.
+- [ ] Revisar contraste con una herramienta automatizada (axe/Lighthouse) además de la validación manual.
+- [ ] Internacionalización (los textos están en español y hardcodeados).
+
+## ✅ Fase 6 — Infraestructura (hecha y validada con MongoDB local)
+
+- [x] **Cron jobs migrados a Vercel Cron:** un único `GET/POST /tasks/daily` (protegido con `CRON_SECRET`) ejecuta según la fecha en Venezuela:
+  - día 1 → reinicio de acumulados semanales,
+  - día 15 y último del mes → intereses,
+  - lunes → archivado de historial de más de 7 días.
+- [x] `vercel.json` con `crons: [{ path: "/tasks/daily", schedule: "0 5 * * *" }]` (01:00 en Caracas, con margen para el desfase del cron).
+- [x] `node-cron` eliminado del proyecto; también el arranque de jobs desde `main.js`.
+- [x] **Ya no se borra todo el historial.** Nuevo `HistoryArchive`: inserta el respaldo en Mongo y **solo después** elimina los movimientos antiguos; idempotente y por lotes de 200 (máx. 2000 por ejecución).
+- [x] Generador de PDFs y sus dependencias (`puppeteer`, `handlebars`) eliminados del backend; el respaldo ahora es consultable en `historyarchives`.
+- [x] `db.js` con reintentos y backoff, sin `process.exit`; en Vercel menos reintentos para no agotar la función.
+- [x] `GET /health` (estado del servicio y de Mongo) para monitoreo.
+- [x] Log de errores con timestamp, método y ruta.
+- [x] `lastInterestAppliedAt` añadido al schema de deudas; `updatePipeline: true` corregido para Mongoose 9.
+- [x] **`npm audit`: 0 vulnerabilidades** (antes 12).
+- [x] Validación real con MongoDB 8 local: **16/16 pruebas OK** (interés idempotente, reset, archivado íntegro, orquestador, `/health`, `/tasks/daily` 401/200) + arranque real de `main.js`.
+- [x] `npm ci` limpio y tests 17/17.
+
+### Fase 6 — Pendiente
+
+- [ ] Monitoreo/alertas externas (Sentry, Better Stack o similar) usando `/health` y los logs 5xx.
+- [ ] Exportación descargable (CSV/PDF bajo demanda) del historial archivado.
+- [ ] Plan de Vercel: Hobby permite un cron diario y la hora puede variar unos minutos; si se necesita precisión, pasar a Pro o a un worker.
+- [ ] Revisar el límite de duración de la función si el archivado acumula más de 2000 movimientos (hoy continúa en la siguiente ejecución).

@@ -1,0 +1,13 @@
+node_modules
+dist
+.angular
+android
+public
+assets
+icons
+coverage
+pnpm-lock.yaml
+package-lock.json
+backend/package-lock.json
+backend/reports
+*.pdf
