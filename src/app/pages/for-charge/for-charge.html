@@ -1,0 +1,193 @@
+@if (isLoading) {
+  <app-status-load></app-status-load>
+}
+
+<section class="for-charge">
+  <h1>Por cobrar</h1>
+
+  @switch (displayCharge) {
+    @case (1) {
+      <button type="button" class="add-btn" (click)="openLoanForm()">
+        <i class="fa-solid fa-circle-plus" aria-hidden="true"></i>
+        Agregar préstamo
+      </button>
+
+      <div class="trend">
+        <h4>Distribución de préstamos</h4>
+        <apx-chart
+          class="chart"
+          role="img"
+          aria-label="Gráfica de préstamos por categoría"
+          [series]="series"
+          [chart]="chart"
+          [colors]="colores"
+          [labels]="label"
+          [dataLabels]="dataLabels"
+          [legend]="legend"
+        ></apx-chart>
+      </div>
+
+      <div class="filter" role="group" aria-label="Filtrar préstamos por categoría">
+        @for (option of options; track option; let i = $index) {
+          <button
+            type="button"
+            [class.active]="activeIndex === i"
+            [attr.aria-pressed]="activeIndex === i"
+            (click)="selectItem(i)"
+          >
+            {{ option }}
+          </button>
+        }
+      </div>
+
+      <h4>Pendientes por cobrar</h4>
+
+      <div class="lending">
+        @for (loan of loans; track loan._id) {
+          <button
+            type="button"
+            class="mainlending"
+            [attr.aria-label]="'Préstamo ' + loan.nameLoand + ', ' + loan.percentage + '% pagado'"
+            (click)="pay(loan._id)"
+          >
+            <span class="mainlending__title">{{ loan.nameLoand }}</span>
+            <span class="mainlending__meta">
+              {{ loan.percentage }}% pagado · {{ loan.totalPaid | number: '1.2-2' }} de
+              {{ loan.totalLoanded | number: '1.2-2' }}
+            </span>
+            <span class="containerBar" aria-hidden="true">
+              <span class="fillBar" [style.width.%]="loan.percentage">{{ loan.percentage }}%</span>
+            </span>
+          </button>
+        } @empty {
+          <div class="empty-state">
+            <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+            <h2>No hay préstamos pendientes</h2>
+            <p>Registra un préstamo para empezar a cobrarlo.</p>
+          </div>
+        }
+      </div>
+    }
+
+    @case (2) {
+      <div
+        class="loanDisplay dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="loan-form-title"
+        tabindex="-1"
+        appModal
+        (appModalClose)="closeLoanForm()"
+      >
+        <button
+          type="button"
+          class="icon-btn modal-close"
+          aria-label="Cerrar formulario de préstamo"
+          (click)="closeLoanForm()"
+        >
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+
+        <h3 id="loan-form-title">Nuevo préstamo</h3>
+
+        <form [formGroup]="loanForm" (ngSubmit)="saveLoan()" novalidate>
+          <label class="field">
+            <span class="field__label">Nombre del préstamo</span>
+            <input type="text" formControlName="nameLoan" placeholder="Ej. Préstamo a Ana" />
+          </label>
+
+          <label class="field">
+            <span class="field__label">Monto del préstamo</span>
+            <input
+              type="text"
+              formControlName="stockLoan"
+              inputmode="decimal"
+              placeholder="0,00"
+              mask="separator.2"
+              thousandSeparator="."
+              decimalMarker=","
+            />
+          </label>
+
+          <label class="field">
+            <span class="field__label">Categoría</span>
+            <select formControlName="categoryLoan">
+              <option value="Clientes">Clientes</option>
+              <option value="Amigos">Amigos</option>
+              <option value="Otros">Otros</option>
+            </select>
+          </label>
+
+          <button type="submit" class="btn btn--primary" [disabled]="isLoading">
+            @if (isLoading) {
+              <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+            }
+            Guardar préstamo
+          </button>
+        </form>
+      </div>
+    }
+
+    @case (3) {
+      <div
+        class="loanDisplay dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="loan-pay-title"
+        tabindex="-1"
+        appModal
+        (appModalClose)="closeLoanForm()"
+      >
+        <button
+          type="button"
+          class="icon-btn modal-close"
+          aria-label="Cerrar detalle del préstamo"
+          (click)="closeLoanForm()"
+        >
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+
+        <h3 id="loan-pay-title">{{ nameLoan }}</h3>
+
+        <div class="displayloan">
+          <h4>
+            Total prestado: <b class="amount">{{ totalLoan | number: '1.2-2' }}</b>
+          </h4>
+          <h4>
+            Préstamo pagado: <b class="amount">{{ totalPaidLoan | number: '1.2-2' }}</b>
+          </h4>
+        </div>
+
+        <div class="containerBar" aria-hidden="true">
+          <div class="fillBar" [style.width.%]="loanPercentage">{{ loanPercentage }}%</div>
+        </div>
+
+        <hr class="line" />
+
+        <h3>Registrar abono</h3>
+
+        <form [formGroup]="updateLoans" (ngSubmit)="updateLoan()" novalidate>
+          <label class="field">
+            <span class="field__label">Monto a pagar</span>
+            <input
+              type="text"
+              formControlName="amountPaid"
+              inputmode="decimal"
+              placeholder="0,00"
+              mask="separator.2"
+              thousandSeparator="."
+              decimalMarker=","
+            />
+          </label>
+
+          <button type="submit" class="btn btn--primary" [disabled]="isLoading">
+            @if (isLoading) {
+              <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+            }
+            Registrar abono
+          </button>
+        </form>
+      </div>
+    }
+  }
+</section>

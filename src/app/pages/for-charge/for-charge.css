@@ -1,0 +1,155 @@
+.for-charge {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 720px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: calc(18px + var(--safe-top)) 18px calc(24px + var(--safe-bottom));
+}
+
+.for-charge > h1 {
+  margin: 0 0 2px;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--textTitle);
+}
+
+.for-charge > h4 {
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--secundaryText);
+}
+
+.trend {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.035);
+}
+
+.trend h4 {
+  margin: 0 0 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--secundaryText);
+}
+
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter button {
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background-color: transparent;
+  color: var(--secundaryText);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.filter button:hover {
+  color: var(--primaryText);
+  border-color: var(--borderStrong);
+}
+
+.filter button.active {
+  background-color: var(--primaryText);
+  border-color: var(--primaryText);
+  color: #06111e;
+}
+
+.lending {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mainlending {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.035);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+
+.mainlending__title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--textTitle);
+}
+
+.mainlending__meta {
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--secundaryText);
+}
+
+.mainlending:hover {
+  border-color: var(--borderStrong);
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.mainlending:active {
+  transform: scale(0.995);
+}
+
+.mainlending h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--textTitle);
+}
+
+.mainlending h4 {
+  font-size: 0.82rem;
+  font-weight: 400;
+  color: var(--secundaryText);
+}
+
+.mainlending .containerBar {
+  margin-top: 8px;
+}
+
+.displayloan {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.displayloan h4 {
+  font-size: 0.92rem;
+  font-weight: 400;
+  color: var(--secundaryText);
+}
+
+.loading-inline {
+  padding: 20px;
+  text-align: center;
+  color: var(--secundaryText);
+  font-size: 0.9rem;
+}

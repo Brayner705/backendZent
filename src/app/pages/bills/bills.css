@@ -1,0 +1,83 @@
+.bills {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 720px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: calc(18px + var(--safe-top)) 18px calc(24px + var(--safe-bottom));
+}
+
+.bills > h1 {
+  margin: 0 0 2px;
+  font-size: 1.6rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--textTitle);
+}
+
+.trend,
+.lastMovement {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.035);
+}
+
+.trend h4,
+.lastMovement > h4 {
+  margin: 0 0 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--secundaryText);
+}
+
+.lastMovement > h4 b {
+  color: var(--primaryText);
+  font-weight: 700;
+}
+
+.containerLastMovement {
+  display: flex;
+  flex-direction: column;
+}
+
+.containerLastMovement .card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+.containerLastMovement .card:last-child {
+  border-bottom: 0;
+}
+
+.containerLastMovement .description {
+  min-width: 0;
+}
+
+.containerLastMovement .description h4:first-child {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--textTitle);
+}
+
+.containerLastMovement .description h4:last-child {
+  font-size: 0.76rem;
+  font-weight: 400;
+  color: var(--secundaryText);
+}
+
+.containerLastMovement .bill h4 {
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--primaryText);
+  white-space: nowrap;
+}
