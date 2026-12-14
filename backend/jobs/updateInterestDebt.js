@@ -1,47 +1,40 @@
-import cron from 'node-cron';
 import { Debts } from '../models/debts.js';
+import { startOfCaracasDay } from '../utils/date.js';
 
-export const updateInterest = cron.schedule('0 0 * * *', async () => {
-  const today = new Date();
-  const currentDay = today.getDate();
-  const lastDayOfMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
-  console.log('Ejecutando cron');
+/**
+ * Aplica los intereses del período a las deudas con interés.
+ * Idempotente por día: `lastInterestAppliedAt` evita aplicar dos veces el
+ * mismo día aunque la tarea se ejecute o reintente varias veces.
+ */
+export const applyDebtInterest = async () => {
+  const startOfToday = startOfCaracasDay();
 
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-
-  if (currentDay == 15 || currentDay == lastDayOfMonth) {
-    try {
-      const debts = await Debts.updateMany(
-        {
-          interest: 1,
-          // 2. FILTRO DE SEGURIDAD: Solo deudas que no se hayan actualizado HOY
-          $or: [
-            { lastInterestAppliedAt: { $lt: startOfToday } },
-            { lastInterestAppliedAt: { $exists: false } },
-          ],
-        },
-        [
-          {
-            $set: {
-              totalDebt: {
-                $add: [
-                  '$totalDebt', 
-                  { $multiply: ['$saveDebtTotal', { $divide: ['$percentageInterest', 100] }] },
-                ],
+  const result = await Debts.updateMany(
+    {
+      interest: 1,
+      $or: [
+        { lastInterestAppliedAt: { $lt: startOfToday } },
+        { lastInterestAppliedAt: { $exists: false } },
+        { lastInterestAppliedAt: null },
+      ],
+    },
+    [
+      {
+        $set: {
+          totalDebt: {
+            $add: [
+              '$totalDebt',
+              {
+                $multiply: ['$saveDebtTotal', { $divide: ['$percentageInterest', 100] }],
               },
-              lastInterestAppliedAt: new Date()
-            },
+            ],
           },
-        ],
-        { updatePipeline: true },
-      );
+          lastInterestAppliedAt: new Date(),
+        },
+      },
+    ],
+    { updatePipeline: true },
+  );
 
-      console.log(
-        `Comisiones aplicadas con éxito (Día ${currentDay}). Deudas actualizadas: ${debts.modifiedCount}`,
-      );
-    } catch (error) {
-      console.error('Error actualizando comisiones en el cron job:', error);
-    }
-  }
-});
+  return { modified: result.modifiedCount };
+};

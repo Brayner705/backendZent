@@ -1,44 +1,57 @@
 import express from 'express';
 import { History } from '../models/history.js';
-import { User } from '../models/user.js';
+import { isPositiveAmount, parseAmount } from '../utils/money.js';
 
 const router = express.Router();
 
-// Record history for a user
+// Record history for the authenticated user
 router.post('/user', async (req, res) => {
   try {
-    const { user_id, nameMovement, typeOperation, money } = req.body;
+    const { nameMovement, typeOperation, money } = req.body;
 
-    const history = new History({ user_id, nameMovement, typeOperation, money });
+    const amount = parseAmount(money);
+
+    if (typeof nameMovement !== 'string' || !nameMovement.trim()) {
+      return res
+        .status(400)
+        .json({ error: 'El nombre del movimiento es requerido', status: 'false' });
+    }
+
+    if (typeof typeOperation !== 'string' || !typeOperation.trim()) {
+      return res.status(400).json({ error: 'El tipo de operación es requerido', status: 'false' });
+    }
+
+    if (!isPositiveAmount(amount)) {
+      return res.status(400).json({ error: 'El monto debe ser mayor a 0', status: 'false' });
+    }
+
+    const history = new History({
+      user_id: req.userId,
+      nameMovement: nameMovement.trim(),
+      typeOperation: typeOperation.trim(),
+      money: amount,
+    });
     const historySave = await history.save();
-    res
+
+    return res
       .status(201)
       .json({ message: 'History recorded successfully', status: 'true', history: historySave });
   } catch (error) {
     console.error('Error saving history:', error);
-    res.status(500).json({ error: 'Error saving history', status: 'false' });
+    return res.status(500).json({ error: 'Error saving history', status: 'false' });
   }
 });
 
-// Get history for a user Income limited to 5 records
-router.get('/user/:user_id', async (req,res)=> {
+// Get history for the authenticated user, limited to 5 records
+router.get('/user', async (req, res) => {
   try {
+    const history = await History.find({ user_id: req.userId }).sort({ createdAt: -1 }).limit(5);
 
-    const { user_id } = req.params;
-
-    const user = await User.findById(user_id);
-    const history = await History.find({ user_id }).sort({ createdAt: -1 }).limit(5);
-
-    if(!user) {
-      return res.status(404).json({ message: 'User not found', status: 'false' });
-    }
-
-    res.status(200).json({ history, status: 'true' });
-
+    return res.status(200).json({ history, status: 'true' });
   } catch (error) {
     console.error('Error fetching history:', error);
-    res.status(500).json({ error: 'Error fetching history', status: 'false' });
+    return res.status(500).json({ error: 'Error fetching history', status: 'false' });
   }
-})
+});
 
 export default router;

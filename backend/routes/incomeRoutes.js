@@ -1,84 +1,98 @@
 import express from 'express';
 import { User } from '../models/user.js';
 import { History } from '../models/history.js';
-import { getWeekOfMonth } from 'date-fns';
+import { getWeekOfMonthCaracas } from '../utils/date.js';
+import { addAmount, isPositiveAmount, parseAmount, round2 } from '../utils/money.js';
+import { HttpError } from '../utils/httpError.js';
+import { sessionOptions, withSession, withTransaction } from '../utils/transactions.js';
 
 const router = express.Router();
 
-// Task Tomorrow: Reset values to 0 at the end of the month or start of the month
+// Registrar un ingreso
+router.put('/', async (req, res) => {
+  const userId = req.userId;
+  const { nameMovement, money } = req.body;
 
-// Define your income-related routes here
-router.put('/:user_id', async (req, res) => {
+  const amount = parseAmount(money);
+
+  if (typeof nameMovement !== 'string' || !nameMovement.trim()) {
+    return res.status(400).send({ error: 'El nombre del ingreso es requerido' });
+  }
+
+  if (!isPositiveAmount(amount)) {
+    return res.status(400).send({ error: 'El monto debe ser mayor a 0' });
+  }
+
   try {
-    const { user_id } = req.params;
-    const { nameMovement, money } = req.body;
+    const summary = await withTransaction(async (session) => {
+      const updateUser = await withSession(User.findById(userId), session);
 
-    // Logic to update the user's income based on the provided data
-    const updateUser = await User.findById(user_id);
-    console.log(nameMovement)
+      if (!updateUser) throw new HttpError(404, 'User not found');
 
-    if (!updateUser) return res.status(404).send({ error: 'User not found' });
+      updateUser.totalMoney = addAmount(updateUser.totalMoney, amount);
+      const totalIncome = saveWeekIncome(updateUser, amount);
 
-    // Sumando el nuevo ingreso al totalMoney del usuario
-    updateUser.totalMoney += money;
+      const newHistory = new History({
+        user_id: userId,
+        nameMovement: nameMovement.trim(),
+        typeOperation: 'Income',
+        money: amount,
+      });
 
-    // Actualizando el total de ingresos acumulados en la semana correspondiente y el total de ingresos acumulados
-    const totalIncome = saveWeekIncome(updateUser, money);
+      await newHistory.save(sessionOptions(session));
+      await updateUser.save(sessionOptions(session));
 
-    // Guardar el nuevo ingreso en la colección de History
-    const newHistory = new History({
-      user_id: user_id,
-      nameMovement: nameMovement,
-      typeOperation: 'Income',
-      money: money,
-    });
-
-    await newHistory.save();
-    await updateUser.save(); 
-
-    const historiesIncome = await History.find({user_id, typeOperation: 'Income'}).sort({createdAt: -1}).limit(5);
-
-    console.log(historiesIncome)
-
-    // Respond with the updated user data or a success message
-    res.status(200).json({
-      message: 'Income updated successfully',
-      status: 'true',
-      user: {
+      return {
         week1: updateUser.totalWeek1,
         week2: updateUser.totalWeek2,
         week3: updateUser.totalWeek3,
         week4: updateUser.totalWeek4,
         week5: updateUser.totalWeek5,
-        totalIncome: totalIncome,
-        historiesIncome
-      },
+        totalIncome,
+      };
+    });
+
+    const historiesIncome = await History.find({ user_id: userId, typeOperation: 'Income' })
+      .sort({ createdAt: -1 })
+      .limit(5);
+
+    return res.status(200).json({
+      message: 'Income updated successfully',
+      status: 'true',
+      user: { ...summary, historiesIncome },
     });
   } catch (error) {
+    if (error instanceof HttpError) {
+      return res.status(error.status).send({ error: error.message });
+    }
+
     console.error('Error updating income:', error);
     return res.status(500).send({ error: 'Error updating income' });
   }
 });
 
-// get total income for a user
-router.get('/:user_id', async (req, res) => {
+// Totales semanales e historial de ingresos
+router.get('/', async (req, res) => {
   try {
-    const { user_id } = req.params;
-    const user = await User.findById(user_id);
+    const userId = req.userId;
+    const user = await User.findById(userId);
 
     if (!user) return res.status(404).send({ error: 'User not found' });
-    const history = await History.find({ user_id, typeOperation: 'Income' }).sort({ createdAt: -1 }).limit(5);
+
+    const history = await History.find({ user_id: userId, typeOperation: 'Income' })
+      .sort({ createdAt: -1 })
+      .limit(5);
 
     const totalIncome =
       user.totalWeek1 + user.totalWeek2 + user.totalWeek3 + user.totalWeek4 + user.totalWeek5;
 
-    res.status(200).json({
+    return res.status(200).json({
       week1: user.totalWeek1,
       week2: user.totalWeek2,
       week3: user.totalWeek3,
       week4: user.totalWeek4,
       week5: user.totalWeek5,
-      totalIncome: totalIncome,
+      totalIncome,
       history,
       status: 'true',
     });
@@ -88,97 +102,58 @@ router.get('/:user_id', async (req, res) => {
   }
 });
 
-// Get total income for a user
-router.get('/total/:user_id', async (req, res) => {
+// Total disponible del usuario
+router.get('/total', async (req, res) => {
   try {
-    const { user_id } = req.params;
-    const user = await User.findById(user_id);
+    const user = await User.findById(req.userId).select('totalMoney');
     if (!user) return res.status(404).send({ error: 'User not found' });
 
-    res.status(200).json({
-      totalMoney: user.totalMoney,
-      status: 'true',
-    });
+    return res.status(200).json({ totalMoney: user.totalMoney, status: 'true' });
   } catch (error) {
     console.error('Error fetching total income:', error);
     return res.status(500).send({ error: 'Error fetching total income' });
   }
 });
 
-// limited history for a user
-router.get('/history/user/limit/:user_id', async (req, res) => {
+// Últimos 5 movimientos
+router.get('/history/user/limit', async (req, res) => {
   try {
-    const { user_id } = req.params;
-    const history = await History.find({ user_id })
+    const history = await History.find({ user_id: req.userId })
       .limit(5)
       .sort({ createdAt: -1 })
       .select('-__v -user_id -_id');
 
-    res.status(200).json(history);
+    return res.status(200).json(history);
   } catch (error) {
     console.error('Error fetching history:', error);
     return res.status(500).send({ error: 'Error fetching history' });
   }
 });
 
-//functions
 export const saveWeekIncome = (user, money) => {
-  // Calculando el total de la semana actual
-  const currentDate = new Date();
+  const amount = round2(money);
 
-  switch (getWeekOfMonth(currentDate)) {
+  switch (getWeekOfMonthCaracas()) {
     case 1:
-      user.totalWeek1 += money;
+      user.totalWeek1 = addAmount(user.totalWeek1, amount);
       break;
     case 2:
-      user.totalWeek2 += money;
+      user.totalWeek2 = addAmount(user.totalWeek2, amount);
       break;
     case 3:
-      user.totalWeek3 += money;
+      user.totalWeek3 = addAmount(user.totalWeek3, amount);
       break;
     case 4:
-      user.totalWeek4 += money;
+      user.totalWeek4 = addAmount(user.totalWeek4, amount);
       break;
     default:
-      user.totalWeek5 += money;
+      user.totalWeek5 = addAmount(user.totalWeek5, amount);
       break;
   }
 
-  const totalIncome =
-    user.totalWeek1 + user.totalWeek2 + user.totalWeek3 + user.totalWeek4 + user.totalWeek5;
-
-  return totalIncome;
+  return round2(
+    user.totalWeek1 + user.totalWeek2 + user.totalWeek3 + user.totalWeek4 + user.totalWeek5,
+  );
 };
 
 export default router;
-
-console.log('Income routes loaded');
-
-
-//  const time = new Date();
-
-//     const resetWeekValues = time.getDate() == 1 ? true : false;
-
-//     if (resetWeekValues) {
-//       user.totalWeek1 = 0;
-//       user.totalWeek2 = 0;
-//       user.totalWeek3 = 0;
-//       user.totalWeek4 = 0;
-//       user.totalWeek5 = 0;
-//       user.totalMoney = 0;
-//       await user.save();
-
-//       return res
-//         .status(200)
-//         .json({
-//           message: 'No history found for this user',
-//           status: 'false',
-//           history,
-//           week1: user.totalWeek1,
-//           week2: user.totalWeek2,
-//           week3: user.totalWeek3,
-//           week4: user.totalWeek4,
-//           week5: user.totalWeek5,
-//           totalIncome: 0,
-//         });
-//     }

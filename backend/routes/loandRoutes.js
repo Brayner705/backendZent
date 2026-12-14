@@ -1,185 +1,231 @@
 import express from 'express';
 import { Loans } from '../models/loans.js';
-import { __awaiter } from 'tslib';
 import { User } from '../models/user.js';
 import { saveWeekIncome } from './incomeRoutes.js';
 import { History } from '../models/history.js';
+import { getBcvRate } from '../services/exchangeRate.js';
+import {
+  addAmount,
+  isPositiveAmount,
+  parseAmount,
+  percentage,
+  round2,
+  subtractAmount,
+} from '../utils/money.js';
+import { HttpError } from '../utils/httpError.js';
+import { sessionOptions, withSession, withTransaction } from '../utils/transactions.js';
 
 const router = express.Router();
 
+const remainingOf = (loan) => subtractAmount(loan.totalLoanded, loan.totalPaid);
+
 // Get loan by type
-router.get('/:user_id/:type_loan', async (req, res) => {
-  const { user_id, type_loan } = req.params;
+router.get('/type/:type_loan', async (req, res) => {
+  const userId = req.userId;
+  const { type_loan } = req.params;
 
   try {
-    const loan = await Loans.find({ user_id: user_id, typeLoand: type_loan }).sort({
+    const loan = await Loans.find({ user_id: userId, typeLoand: type_loan }).sort({
       createAt: -1,
     });
 
     return res.status(200).json({ loan });
   } catch (error) {
     console.log('Ha ocurrido un error al obtener los prestamos: ', error);
-    return res.status(400).json({ message: 'Ocurrio un error en el servidor', error });
+    return res.status(400).json({ message: 'Ocurrio un error en el servidor' });
   }
 });
 
 // Get all loans
-router.get('/:user_id', async (req, res) => {
-  const { user_id } = req.params;
+router.get('/', async (req, res) => {
   try {
-    const allLoans = await Loans.find({ user_id: user_id }).sort({ createAt: -1 });
+    const allLoans = await Loans.find({ user_id: req.userId }).sort({ createAt: -1 });
 
     return res.status(200).json({ allLoans });
   } catch (error) {
     console.log('Ocurrio un error al obtener los prestamos: ', error);
-    return res.status(400).json({ message: 'Ocurrio un error en el servidor', error });
+    return res.status(400).json({ message: 'Ocurrio un error en el servidor' });
   }
 });
 
 // New loan
-router.post('/:user_id', async (req, res) => {
-  const { user_id } = req.params;
+router.post('/', async (req, res) => {
+  const userId = req.userId;
   const { nameLoand, amountLoand, typeLoand } = req.body;
 
+  const amount = parseAmount(amountLoand);
+
+  if (typeof nameLoand !== 'string' || !nameLoand.trim()) {
+    return res.status(400).json({ message: 'El nombre del préstamo es requerido' });
+  }
+
+  if (!isPositiveAmount(amount)) {
+    return res.status(400).json({ message: 'El monto debe ser mayor a 0' });
+  }
+
+  if (typeof typeLoand !== 'string' || !typeLoand.trim()) {
+    return res.status(400).json({ message: 'La categoría es requerida' });
+  }
+
+  const normalizedName = nameLoand.trim();
+
   try {
+    // El nombre identifica al préstamo en los abonos: debe ser único por usuario.
+    const duplicate = await Loans.exists({ user_id: userId, nameLoand: normalizedName });
+
+    if (duplicate) {
+      return res
+        .status(409)
+        .json({ message: 'Ya existe un préstamo con ese nombre para este usuario' });
+    }
+
     const newLoand = new Loans({
-      user_id: user_id,
-      nameLoand: nameLoand,
-      totalLoanded: amountLoand,
-      typeLoand: typeLoand,
+      user_id: userId,
+      nameLoand: normalizedName,
+      totalLoanded: amount,
+      typeLoand: typeLoand.trim(),
     });
 
     await newLoand.save();
 
-    const allLoans = await Loans.find({ user_id: user_id }).sort({ createAt: -1 });
+    const allLoans = await Loans.find({ user_id: userId }).sort({ createAt: -1 });
 
     return res.status(200).json({
-      messsage: 'Se ha creado el prestamo con exito',
+      message: 'Se ha creado el préstamo con éxito',
       allLoans,
     });
-
-    console.log(`${nameLoand} ${amountLoand} ${typeLoand}`);
   } catch (error) {
-    console.log('Ocurrio un error al registrar el prestamos: ', error);
-    return res.status(400).json({ message: 'Ocurrio un error en el servidor', error });
+    console.log('Ocurrio un error al registrar el préstamo: ', error);
+    return res.status(400).json({ message: 'Ocurrio un error en el servidor' });
   }
 });
 
-// Pay loan
-router.put('/:user_id', async (req, res) => {
-  const { user_id } = req.params;
+// Pay loan (legacy: solo actualiza el préstamo, sin mover saldo)
+router.put('/', async (req, res) => {
+  const userId = req.userId;
   const { nameLoand, amountLoand } = req.body;
 
-  const amountNumber = Number(amountLoand);
+  const amount = parseAmount(amountLoand);
+
+  if (typeof nameLoand !== 'string' || !nameLoand.trim()) {
+    return res.status(400).json({ message: 'El nombre del préstamo es requerido' });
+  }
+
+  if (!isPositiveAmount(amount)) {
+    return res.status(400).json({ message: 'El monto debe ser mayor a 0' });
+  }
 
   try {
-    const loan = await Loans.findOne({ user_id: user_id, nameLoand: nameLoand });
+    const loan = await Loans.findOne({ user_id: userId, nameLoand });
 
     if (!loan) {
-      return res.status(404).json({ message: 'Prestamo no encontrado' });
+      return res.status(404).json({ message: 'Préstamo no encontrado' });
     }
 
-    const restLoad = loan.totalLoanded - loan.totalPaid - amountNumber;
-    console.log('Monto restante del prestamo: ', restLoad);
-    if (restLoad < 0) {
+    if (amount > remainingOf(loan)) {
       return res.status(401).json({
-        message: 'El monto ingresado excede el monto del prestamo',
+        message: 'El monto ingresado excede el monto del préstamo',
         status: 'error',
         loan,
       });
     }
 
-    const userLoand = await Loans.updateOne(
-      { user_id: user_id, nameLoand: nameLoand },
-      {
-        $inc: {
-          totalPaid: amountLoand,
-          totalLoanded: -amountNumber,
-        },
-      },
-    );
+    loan.totalPaid = addAmount(loan.totalPaid, amount);
+    loan.percentage = percentage(loan.totalPaid, loan.totalLoanded);
+    await loan.save();
 
     return res.status(200).json({
-      Message: 'El prestamo se actualizo correctamente',
-      userLoand,
+      Message: 'El préstamo se actualizó correctamente',
+      loan,
     });
   } catch (error) {
     console.log('Ocurrio un error al actualizar: ', error);
-    return res.status(400).json({ message: 'Ocurrio un error en el servidor', error });
+    return res.status(400).json({ message: 'Ocurrio un error en el servidor' });
   }
 });
 
-// Add more loan
-router.put('/addLoand/:user_id', async (req, res) => {
-  const { user_id } = req.params;
-  const { nameLoand, amountLoand, bcvPrice, currentCoin } = req.body;
+// Register a loan payment received (abono): suma al saldo del usuario
+router.put('/payment', async (req, res) => {
+  const userId = req.userId;
+  const { nameLoand, amountLoand, currentCoin } = req.body;
+
+  const amount = parseAmount(amountLoand);
+
+  if (typeof nameLoand !== 'string' || !nameLoand.trim()) {
+    return res.status(400).json({ message: 'El nombre del préstamo es requerido' });
+  }
+
+  if (!isPositiveAmount(amount)) {
+    return res.status(400).json({ message: 'El monto debe ser mayor a 0' });
+  }
+
+  let rate = null;
+
+  if (currentCoin === 'Bs') {
+    try {
+      rate = await getBcvRate();
+    } catch {
+      return res.status(503).json({
+        message: 'No se pudo obtener la tasa de cambio. Inténtalo más tarde.',
+        status: 'error',
+      });
+    }
+  }
 
   try {
-    const loan = await Loans.findOne({ user_id: user_id, nameLoand: nameLoand });
-    const userFind = await User.findOne({ _id: user_id });
+    let updatedLoan;
 
-    if (!loan) {
-      return res.status(404).json({ message: 'Prestamo no encontrado' });
-    }
-    if(!userFind) return res.status(404).json({"message":"Usuario no encontrado"})
+    await withTransaction(async (session) => {
+      const loan = await withSession(Loans.findOne({ user_id: userId, nameLoand }), session);
+      const userFind = await withSession(User.findById(userId), session);
 
-    const conversion = Number((amountLoand * bcvPrice).toFixed(2));
-    if (currentCoin == 'Bs') {
-      userFind.totalMoney += conversion;
+      if (!loan) throw new HttpError(404, 'Préstamo no encontrado', { status: 'error' });
+      if (!userFind) throw new HttpError(404, 'Usuario no encontrado', { status: 'error' });
 
-      const history = new History({
-        user_id: user_id,
-        nameMovement: 'Pago prestamo',
-        typeOperation: 'Income',
-        money: conversion,
-      });
+      if (amount > remainingOf(loan)) {
+        throw new HttpError(401, 'El monto ingresado excede el monto del préstamo', {
+          status: 'error',
+          loan,
+        });
+      }
 
-      await saveWeekIncome(userFind, conversion);
-      await history.save();
-    } else {
-      userFind.totalMoney += amountLoand;
+      const credit = currentCoin === 'Bs' ? round2(amount * rate) : amount;
+
+      userFind.totalMoney = addAmount(userFind.totalMoney, credit);
+      saveWeekIncome(userFind, credit);
+      await userFind.save(sessionOptions(session));
 
       const history = new History({
-        user_id: user_id,
-        nameMovement: 'Pago prestamo',
+        user_id: userId,
+        nameMovement: 'Pago préstamo',
         typeOperation: 'Income',
-        money: amountLoand,
+        money: credit,
       });
+      await history.save(sessionOptions(session));
 
-      await saveWeekIncome(userFind, amountLoand);
-      await history.save();
-    }
-    await userFind.save();
+      loan.totalPaid = addAmount(loan.totalPaid, amount);
+      loan.percentage = percentage(loan.totalPaid, loan.totalLoanded);
+      await loan.save(sessionOptions(session));
 
-    const restLoad = loan.totalLoanded - loan.totalPaid - amountLoand;
-    if (restLoad < 0) {
-      return res.status(401).json({
-        message: 'El monto ingresado excede el monto del prestamo',
-        status: 'error',
-        loan,
-      });
-    }
+      updatedLoan = loan;
+    });
 
-    const userLoand = await Loans.updateOne(
-      { user_id: user_id, nameLoand: nameLoand },
-      { $inc: { totalPaid: amountLoand } },
-    );
-
-    const user = await Loans.findOne({ user_id: user_id, nameLoand: nameLoand });
-
-    user.percentage = Math.round((user.totalPaid / user.totalLoanded) * 100);
-
-    await user.save();
-
-    const allLoans = await Loans.find({ user_id: user_id });
+    const allLoans = await Loans.find({ user_id: userId });
 
     return res.status(200).json({
-      message: 'Exito al actualizar la deuda',
+      message: 'Éxito al actualizar el préstamo',
       currentLoans: allLoans,
+      loan: updatedLoan,
     });
   } catch (error) {
-    console.log('Ha ocurrido un error al agregar prestamo: ', error);
-    return res.status(400).json({ message: 'Ocurrio un error en el servidor', error });
+    if (error instanceof HttpError) {
+      return res
+        .status(error.status)
+        .json({ message: error.message, status: 'error', ...error.extra });
+    }
+
+    console.log('Ha ocurrido un error al agregar préstamo: ', error);
+    return res.status(500).json({ message: 'Ocurrio un error en el servidor' });
   }
 });
 

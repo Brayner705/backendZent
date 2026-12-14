@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import bcrypt from 'bcrypt';
 
 const userSchema = new mongoose.Schema({
-  user_id : {
+  user_id: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
     index: true,
@@ -16,8 +16,9 @@ const userSchema = new mongoose.Schema({
   password: {
     type: String,
     required: true,
+    select: false,
   },
-  preferredCurrency : {
+  preferredCurrency: {
     type: String,
     default: 'VES',
   },
@@ -70,12 +71,21 @@ userSchema.pre('save', async function () {
     const salt = await bcrypt.genSalt(10);
     this.password = await bcrypt.hash(this.password, salt);
   } catch (err) {
-    throw new Error('Error hashing password: ', err);
+    throw new Error(`Error hashing password: ${err.message}`);
   }
 });
 
-userSchema.methods.comparePassword = async function(candidatePassword){
+userSchema.methods.comparePassword = async function (candidatePassword) {
   return await bcrypt.compare(candidatePassword, this.password);
-}
+};
+
+// Nunca exponer el hash de la contraseña ni metadatos internos al cliente.
+userSchema.set('toJSON', {
+  transform(_doc, ret) {
+    delete ret.password;
+    delete ret.__v;
+    return ret;
+  },
+});
 
 export const User = mongoose.model('User', userSchema);
