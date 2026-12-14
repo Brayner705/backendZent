@@ -56,6 +56,7 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se pued
 - [x] **Proyecto versionado**: 5 commits (`chore` de setup, frontend, backend, artefactos Android y docs). Árbol de trabajo limpio.
 - [x] **ESLint** con flat config de `angular-eslint` y **Prettier**; scripts `lint`, `format`, `format:check`. `pnpm lint` pasa sin errores.
 - [x] Tests de frontend: app + utilidades de importes y contraste (**7/7**). Backend **17/17**.
+- [x] Dependencias actualizadas dentro de rangos: Angular 20.3.36, Capacitor 8.7.1, `@capacitor/assets` 4.0.0. **`pnpm audit --prod`: 0 incidencias** y backend `npm audit`: 0.
 - [x] `README.md` reescrito con setup real, variables, scripts, API, cron, despliegue y seguridad.
 - [x] Eliminados `test.js`, `backend/logica vieja.ts`, `testCron.js`, el generador de PDFs y los artefactos de release de Android.
 - [x] Decisión de gestores: **pnpm en el frontend y npm en el backend** para no romper el build independiente de Vercel.
@@ -65,6 +66,7 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se pued
 - [ ] **CI (GitHub Actions)**: `pnpm lint`, `pnpm build`, `pnpm test`, `npm test` en cada PR.
 - [ ] Automatizar los E2E de dinero/jobs (hoy validados manualmente contra MongoDB local/Atlas) dentro de CI con un replica set de servicio.
 - [ ] Ampliar cobertura de tests de componentes y servicios de Angular.
+- [ ] Revisar las **29 incidencias de `devDependencies`** del frontend (Angular CLI/MCP y `tar`): no afectan al bundle de producción, pero conviene actualizar cuando salga un parche compatible.
 
 ---
 
