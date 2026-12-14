@@ -1,6 +1,8 @@
 import express from 'express';
 import { History } from '../models/history.js';
 import { isPositiveAmount, parseAmount } from '../utils/money.js';
+import { HttpError } from '../utils/httpError.js';
+import { getHistoryForExport, getHistoryPage, toCsv } from '../utils/historyQuery.js';
 
 const router = express.Router();
 
@@ -42,7 +44,42 @@ router.post('/user', async (req, res) => {
   }
 });
 
-// Get history for the authenticated user, limited to 5 records
+// Historial completo (activo + archivado) con filtros y paginación
+router.get('/', async (req, res) => {
+  try {
+    return res.status(200).json(await getHistoryPage(req.userId, req.query));
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return res.status(error.status).json({ error: error.message, status: 'false' });
+    }
+
+    console.error('Error fetching history:', error);
+    return res.status(500).json({ error: 'Error fetching history', status: 'false' });
+  }
+});
+
+// Exportación CSV del historial filtrado
+router.get('/export', async (req, res) => {
+  try {
+    const rows = await getHistoryForExport(req.userId, req.query);
+    const filename = `zent-movimientos-${new Date().toISOString().slice(0, 10)}.csv`;
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Cache-Control', 'no-store');
+
+    return res.status(200).send(toCsv(rows));
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return res.status(error.status).json({ error: error.message, status: 'false' });
+    }
+
+    console.error('Error exporting history:', error);
+    return res.status(500).json({ error: 'Error exporting history', status: 'false' });
+  }
+});
+
+// Historial reciente (compatibilidad)
 router.get('/user', async (req, res) => {
   try {
     const history = await History.find({ user_id: req.userId }).sort({ createdAt: -1 }).limit(5);
