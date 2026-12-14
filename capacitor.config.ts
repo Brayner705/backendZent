@@ -10,6 +10,7 @@ const config: CapacitorConfig = {
       resize: KeyboardResize.Body,
     },
     SplashScreen: {
+      launchAutoHide: false,
       launchShowDuration: 1200,
       backgroundColor: '#0a1626',
       showSpinner: false,
