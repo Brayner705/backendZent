@@ -5,6 +5,7 @@ import { ExchangeRateService } from './services/exchange-rate';
 import { Nav } from './components/nav/nav';
 import { ToastContainer } from './components/toast/toast';
 import { SessionService } from './services/session';
+import { NativeService } from './services/native';
 
 @Component({
   selector: 'app-root',
@@ -17,12 +18,15 @@ export class App implements OnInit {
 
   private readonly exchangeRates = inject(ExchangeRateService);
   private readonly session = inject(SessionService);
+  private readonly native = inject(NativeService);
   private readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
 
   readonly isLogginValue = this.session.isLoggin;
 
   constructor() {
+    void this.native.init();
+
     // Al cambiar de página, mueve el foco al contenido para que los lectores
     // de pantalla anuncien la nueva vista sin dejarlo en el menú.
     this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {

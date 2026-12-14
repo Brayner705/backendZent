@@ -7,7 +7,18 @@ const config: CapacitorConfig = {
   webDir: 'dist/zent_dinero/browser',
   plugins: {
     Keyboard: {
-      resize: KeyboardResize.None,
+      resize: KeyboardResize.Body,
+    },
+    SplashScreen: {
+      launchShowDuration: 1200,
+      backgroundColor: '#0a1626',
+      showSpinner: false,
+      androidScaleType: 'CENTER_CROP',
+    },
+    StatusBar: {
+      style: 'LIGHT',
+      backgroundColor: '#0a1626',
+      overlaysWebView: false,
     },
   },
 };
