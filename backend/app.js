@@ -11,6 +11,7 @@ import spentRoutes from './routes/spentRoutes.js';
 import debtsRoutes from './routes/debtsRoutes.js';
 import loandRouter from './routes/loandRoutes.js';
 import goalRouter from './routes/goalRouter.js';
+import profileRoutes from './routes/profileRoutes.js';
 import exchangeRateRoutes from './routes/exchangeRateRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
 import taskRoutes from './routes/taskRoutes.js';
@@ -90,6 +91,7 @@ app.use('/history', requireAuth, historyRoutes);
 app.use('/debts', requireAuth, debtsRoutes);
 app.use('/loand', requireAuth, loandRouter);
 app.use('/goal', requireAuth, goalRouter);
+app.use('/profile', requireAuth, profileRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Ruta no encontrada', status: 'false' });
