@@ -31,6 +31,16 @@
     </label>
 
     <label class="field">
+      <span class="field__label">Moneda</span>
+      <select name="currency" [(ngModel)]="filters.currency">
+        <option value="">Todas</option>
+        @for (option of currency.options; track option.code) {
+          <option [ngValue]="option.code">{{ option.name }} ({{ option.symbol }})</option>
+        }
+      </select>
+    </label>
+
+    <label class="field">
       <span class="field__label">Desde</span>
       <input type="date" name="from" [(ngModel)]="filters.from" />
     </label>
@@ -90,7 +100,7 @@
             [class.movement__amount--spent]="!isIncome(item)"
           >
             {{ isIncome(item) ? '+' : '-' }} {{ item.money | number: '1.2-2' }}
-            {{ coinSelected }}
+            {{ currency.symbol(item.currency) }}
           </span>
         </li>
       }

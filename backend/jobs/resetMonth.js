@@ -1,12 +1,13 @@
 import { User } from '../models/user.js';
 import { Spent } from '../models/spent.js';
+import { emptyWeekMap } from '../utils/currency.js';
 
 /**
- * Reinicia los acumulados semanales al empezar el mes.
- * No toca el saldo (`totalMoney`), solo los contadores del período.
+ * Reinicia los acumulados semanales (por moneda) al empezar el mes.
+ * No toca los saldos, solo los contadores del período.
  */
 export const resetMonthValues = async () => {
-  const weeks = {
+  const legacyWeeks = {
     totalWeek1: 0,
     totalWeek2: 0,
     totalWeek3: 0,
@@ -14,7 +15,7 @@ export const resetMonthValues = async () => {
     totalWeek5: 0,
   };
 
-  const spentWeeks = {
+  const legacySpentWeeks = {
     totalWeek1Spent: 0,
     totalWeek2Spent: 0,
     totalWeek3Spent: 0,
@@ -23,8 +24,8 @@ export const resetMonthValues = async () => {
   };
 
   const [users, spents] = await Promise.all([
-    User.updateMany({}, { $set: weeks }),
-    Spent.updateMany({}, { $set: spentWeeks }),
+    User.updateMany({}, { $set: { ...legacyWeeks, weeklyIncome: emptyWeekMap() } }),
+    Spent.updateMany({}, { $set: { ...legacySpentWeeks, weeklySpent: emptyWeekMap() } }),
   ]);
 
   return { users: users.modifiedCount, spents: spents.modifiedCount };

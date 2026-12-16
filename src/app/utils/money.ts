@@ -22,3 +22,14 @@ export const parseMaskedAmount = (value: unknown): number => {
 };
 
 export const isPositiveAmount = (value: number): boolean => Number.isFinite(value) && value > 0;
+
+/** Formatea un número como "1.234,56" para precargar inputs con máscara. */
+export const formatMaskedAmount = (value: number): string => {
+  if (!Number.isFinite(value)) return '';
+
+  const [integer, decimals] = round2(value).toFixed(2).split('.');
+  const grouped = integer.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const trimmed = decimals.replace(/0+$/, '');
+
+  return trimmed ? `${grouped},${trimmed}` : grouped;
+};

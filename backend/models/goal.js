@@ -26,6 +26,11 @@ const goalSchema = new mongoose.Schema({
     required: true,
     default: 0,
   },
+  currency: {
+    type: String,
+    enum: ['VES', 'USD', 'PEN'],
+    default: 'VES',
+  },
 });
 
 // El nombre de la meta es único por usuario, no globalmente.

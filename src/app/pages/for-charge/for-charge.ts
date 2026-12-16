@@ -2,14 +2,17 @@ import { Component, inject, OnInit } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { NgApexchartsModule } from 'ng-apexcharts';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { currentBalance } from '../../services/balance';
 import { LoanService } from '../../services/loan';
 import { ToastService } from '../../services/toast';
+import { CacheService } from '../../services/cache';
+import { CurrencyService } from '../../services/currency';
 import { StatusLoad } from '../../components/status-load/status-load';
+import { ConfirmDialogComponent } from '../../components/confirm-dialog/confirm-dialog';
 import { NgxMaskDirective } from 'ngx-mask';
 import { ModalDirective } from '../../directives/accessible-modal';
-import { isPositiveAmount, parseMaskedAmount } from '../../utils/money';
-import type { Loan as LoanModel } from '../../interfaces/loan';
+import { formatMaskedAmount, isPositiveAmount, parseMaskedAmount } from '../../utils/money';
+import type { Loan as LoanModel, LoanCreate, LoanEdit } from '../../interfaces/loan';
+import type { CurrencyCode } from '../../interfaces/currency';
 
 @Component({
   selector: 'app-for-charge',
@@ -20,21 +23,26 @@ import type { Loan as LoanModel } from '../../interfaces/loan';
     NgxMaskDirective,
     DecimalPipe,
     ModalDirective,
+    ConfirmDialogComponent,
   ],
   templateUrl: './for-charge.html',
   styleUrl: './for-charge.css',
 })
 export class ForCharge implements OnInit {
+  readonly currency = inject(CurrencyService);
+
   private readonly loanService = inject(LoanService);
   private readonly toast = inject(ToastService);
+  private readonly cache = inject(CacheService);
   private readonly fb = inject(NonNullableFormBuilder);
+
   loanForm = this.fb.group({
     nameLoan: ['', [Validators.required]],
     stockLoan: ['', [Validators.required]],
     categoryLoan: ['Clientes'],
+    currency: ['VES' as CurrencyCode],
   });
-  ifPay: boolean = false;
-  currentBalanceShow = currentBalance;
+
   updateLoans = this.fb.group({
     amountPaid: ['', [Validators.required]],
   });
@@ -44,18 +52,24 @@ export class ForCharge implements OnInit {
   totalLoan: number = 0;
   loanPercentage: number = 0;
   typeLoan: string = '';
+  selectedCurrency: CurrencyCode = 'VES';
+  editingLoanId: string | null = null;
 
+  /** Lista filtrada según la categoría activa. */
   loans: LoanModel[] = [];
+  /** Todos los préstamos del usuario (para la gráfica). */
+  private allLoans: LoanModel[] = [];
 
-  porcentaje: number = 58;
   displayCharge: number = 1;
   // 1 - Pantalla normal
-  // 2 - Registrar prestamo
-  // 3 - Pagar prestamo
+  // 2 - Registrar / editar préstamo
+  // 3 - Pagar préstamo
+  // 4 - Confirmar eliminación
 
   isLoading: boolean = false;
 
   options = ['Todo', 'Cliente', 'Amigos', 'Otros'];
+  private readonly categoryByIndex = ['', 'Clientes', 'Amigos', 'Otros'];
 
   activeIndex: number | null = 0;
 
@@ -79,128 +93,114 @@ export class ForCharge implements OnInit {
   };
 
   public dataLabels: any = {
-    enabled: false, // Asegúrate de que estén activados
+    enabled: false,
   };
 
-  selectItem(index: number) {
-    this.activeIndex = index;
-    this.loans = [];
-    this.isLoading = true;
-    let client = 0;
-    let friend = 0;
-    let others = 0;
-
-    if (this.activeIndex == 0) {
-      this.loanService.getAll().subscribe({
-        next: (data) => {
-          this.loans = data.allLoans;
-          this.loans.forEach((loan) => {
-            switch (loan.typeLoand) {
-              case 'Clientes':
-                client += 1;
-                break;
-              case 'Amigos':
-                friend += 1;
-                break;
-              default:
-                others += 1;
-                break;
-            }
-          });
-          this.series = [client, friend, others];
-          this.isLoading = false;
-        },
-        error: (err) => {
-          console.error('Ha ocurrido un error: ', err);
-          this.isLoading = false;
-        },
-      });
-    }
-    if (this.activeIndex == 1) {
-      this.loanService.getByType('Clientes').subscribe({
-        next: (data) => {
-          this.loans = data.loan;
-          this.series = [this.loans.length, 0, 0];
-
-          this.isLoading = false;
-        },
-        error: (err) => {
-          console.error('Ha ocurrido un error: ', err);
-          this.isLoading = false;
-        },
-      });
-    }
-    if (this.activeIndex == 2) {
-      this.loanService.getByType('Amigos').subscribe({
-        next: (data) => {
-          this.loans = data.loan;
-          this.series = [0, this.loans.length, 0];
-          this.isLoading = false;
-        },
-        error: (err) => {
-          console.error('Ha ocurrido un error: ', err);
-          this.isLoading = false;
-        },
-      });
-    }
-    if (this.activeIndex == 3) {
-      this.loanService.getByType('Otros').subscribe({
-        next: (data) => {
-          this.loans = data.loan;
-          this.series = [0, 0, this.loans.length];
-          this.isLoading = false;
-        },
-        error: (err) => {
-          console.error('Ha ocurrido un error: ', err);
-          this.isLoading = false;
-        },
-      });
-    }
-  }
-
   ngOnInit(): void {
-    this.isLoading = true;
-    // Load all loans
+    const cached = this.cache.get<LoanModel[]>('loans');
+
+    if (cached) {
+      this.applyLoans(cached.data);
+      this.isLoading = false;
+      if (cached.fresh) return;
+    } else {
+      this.isLoading = true;
+    }
+
     this.loanService.getAll().subscribe({
       next: (data) => {
-        let client = 0;
-        let friend = 0;
-        let others = 0;
-        this.loans = data.allLoans;
-        this.loans.forEach((loan) => {
-          switch (loan.typeLoand) {
-            case 'Clientes':
-              client += 1;
-              break;
-            case 'Amigos':
-              friend += 1;
-              break;
-            default:
-              others += 1;
-              break;
-          }
-        });
-        this.series = [client, friend, others];
+        this.cache.set('loans', data.allLoans);
+        this.applyLoans(data.allLoans);
         this.isLoading = false;
       },
       error: (err) => {
         console.error('Ha ocurrido un error: ', err);
+        if (!cached) this.toast.error('No se pudieron cargar los préstamos.');
         this.isLoading = false;
       },
     });
   }
 
+  private applyLoans(allLoans: LoanModel[]) {
+    this.allLoans = allLoans;
+
+    let client = 0;
+    let friend = 0;
+    let others = 0;
+
+    allLoans.forEach((loan) => {
+      switch (loan.typeLoand) {
+        case 'Clientes':
+          client += 1;
+          break;
+        case 'Amigos':
+          friend += 1;
+          break;
+        default:
+          others += 1;
+          break;
+      }
+    });
+
+    this.series = [client, friend, others];
+    this.filterLoans();
+  }
+
+  private filterLoans() {
+    const category = this.categoryByIndex[this.activeIndex ?? 0] ?? '';
+    this.loans = category
+      ? this.allLoans.filter((loan) => loan.typeLoand === category)
+      : [...this.allLoans];
+  }
+
+  private afterMutation(allLoans: LoanModel[], message: string, resetFilter = false) {
+    this.cache.clearUser();
+    this.cache.set('loans', allLoans);
+    this.editingLoanId = null;
+    if (resetFilter) this.activeIndex = 0;
+    this.applyLoans(allLoans);
+    this.displayCharge = 1;
+    this.toast.success(message);
+  }
+
+  selectItem(index: number) {
+    this.activeIndex = index;
+    this.filterLoans();
+  }
+
   openLoanForm() {
+    this.editingLoanId = null;
+    this.loanForm.reset({
+      nameLoan: '',
+      stockLoan: '',
+      categoryLoan: 'Clientes',
+      currency: this.currency.selected(),
+    });
     this.displayCharge = 2;
   }
+
+  openEditLoan(loan: LoanModel) {
+    this.editingLoanId = loan._id;
+    this.loanForm.reset({
+      nameLoan: loan.nameLoand,
+      stockLoan: formatMaskedAmount(loan.totalLoanded),
+      categoryLoan: loan.typeLoand,
+      currency: loan.currency || 'VES',
+    });
+    this.displayCharge = 2;
+  }
+
   closeLoanForm() {
     this.loanForm.reset({
       nameLoan: '',
       stockLoan: '',
       categoryLoan: 'Clientes',
+      currency: this.currency.selected(),
     });
+    this.updateLoans.reset();
     this.displayCharge = 1;
   }
+
   saveLoan() {
     if (!this.loanForm.valid) {
       this.loanForm.markAllAsTouched();
@@ -208,7 +208,8 @@ export class ForCharge implements OnInit {
       return;
     }
 
-    const amount = parseMaskedAmount(this.loanForm.getRawValue().stockLoan);
+    const raw = this.loanForm.getRawValue();
+    const amount = parseMaskedAmount(raw.stockLoan);
 
     if (!isPositiveAmount(amount)) {
       this.toast.warning('El monto debe ser mayor a 0.');
@@ -216,24 +217,53 @@ export class ForCharge implements OnInit {
     }
 
     this.isLoading = true;
-    const objectLoan = {
-      nameLoand: this.loanForm.getRawValue().nameLoan,
+    const isEdit = Boolean(this.editingLoanId);
+
+    if (isEdit) {
+      const payload: LoanEdit = {
+        nameLoand: raw.nameLoan,
+        amountLoand: amount,
+        typeLoand: raw.categoryLoan,
+        currency: raw.currency,
+      };
+
+      this.loanService.edit(this.editingLoanId as string, payload).subscribe({
+        next: (data) => {
+          this.isLoading = false;
+          this.loanForm.reset({
+            nameLoan: '',
+            stockLoan: '',
+            categoryLoan: 'Clientes',
+            currency: this.currency.selected(),
+          });
+          this.afterMutation(data.currentLoans, 'Préstamo actualizado.');
+        },
+        error: (err) => {
+          console.error('Ha ocurrido un error: ', err);
+          this.toast.error(err.error?.message ?? 'No se pudo actualizar el préstamo.');
+          this.isLoading = false;
+        },
+      });
+      return;
+    }
+
+    const payload: LoanCreate = {
+      nameLoand: raw.nameLoan,
       amountLoand: amount,
-      typeLoand: this.loanForm.getRawValue().categoryLoan,
+      typeLoand: raw.categoryLoan,
+      currency: raw.currency,
     };
 
-    this.loanService.create(objectLoan).subscribe({
+    this.loanService.create(payload).subscribe({
       next: (data) => {
-        this.loans = data.allLoans;
-        this.selectItem(0);
-
-        this.displayCharge = 1;
+        this.isLoading = false;
         this.loanForm.reset({
           nameLoan: '',
           stockLoan: '',
           categoryLoan: 'Clientes',
+          currency: this.currency.selected(),
         });
-        this.toast.success('Préstamo registrado.');
+        this.afterMutation(data.allLoans, 'Préstamo registrado.', true);
       },
       error: (err) => {
         console.error('Ha ocurrido un error: ', err);
@@ -255,6 +285,8 @@ export class ForCharge implements OnInit {
     this.totalPaidLoan = findObject.totalPaid;
     this.loanPercentage = findObject.percentage;
     this.typeLoan = findObject.typeLoand;
+    this.selectedCurrency = findObject.currency || 'VES';
+    this.updateLoans.reset({ amountPaid: '' });
   }
 
   updateLoan() {
@@ -275,20 +307,46 @@ export class ForCharge implements OnInit {
     const objectLoan = {
       nameLoand: this.nameLoan,
       amountLoand: amount,
-      currentCoin: localStorage.getItem('coinSelected') || 'Bs',
     };
 
     this.loanService.pay(objectLoan).subscribe({
       next: (data) => {
-        this.loans = data.currentLoans;
         this.isLoading = false;
-
-        this.updateLoans.reset();
-        this.displayCharge = 1;
-        this.toast.success('Abono registrado.');
+        this.updateLoans.reset({ amountPaid: '' });
+        this.afterMutation(data.currentLoans, 'Abono registrado.');
       },
       error: (err) => {
         this.toast.error(err.error?.message ?? 'No se pudo registrar el abono.');
+        this.isLoading = false;
+      },
+    });
+  }
+
+  askDeleteLoan(loan: LoanModel) {
+    this.editingLoanId = loan._id;
+    this.nameLoan = loan.nameLoand;
+    this.displayCharge = 4;
+  }
+
+  cancelDeleteLoan() {
+    this.editingLoanId = null;
+    this.displayCharge = 1;
+  }
+
+  confirmDeleteLoan() {
+    const loanId = this.editingLoanId;
+    if (!loanId) return;
+
+    this.isLoading = true;
+
+    this.loanService.remove(loanId).subscribe({
+      next: (data) => {
+        this.isLoading = false;
+        this.afterMutation(data.currentLoans, 'Préstamo eliminado.');
+      },
+      error: (err) => {
+        console.error('Ha ocurrido un error al eliminar: ', err);
+        this.toast.error(err.error?.message ?? 'No se pudo eliminar el préstamo.');
         this.isLoading = false;
       },
     });

@@ -19,7 +19,15 @@ export class GoalService {
     return this.http.post<GoalsResponse>(this.url, data);
   }
 
-  update(data: GoalUpdate) {
-    return this.http.put<GoalsResponse>(this.url, data);
+  save(id: string, amount: number) {
+    return this.http.post<GoalsResponse>(`${this.url}/${id}/save`, { amount });
+  }
+
+  edit(id: string, data: GoalUpdate) {
+    return this.http.put<GoalsResponse>(`${this.url}/${id}`, data);
+  }
+
+  remove(id: string) {
+    return this.http.delete<GoalsResponse>(`${this.url}/${id}`);
   }
 }

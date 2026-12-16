@@ -26,6 +26,19 @@ const userSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
+  balances: {
+    VES: { type: Number, default: 0 },
+    USD: { type: Number, default: 0 },
+    PEN: { type: Number, default: 0 },
+  },
+  weeklyIncome: {
+    VES: { type: [Number], default: () => [0, 0, 0, 0, 0] },
+    USD: { type: [Number], default: () => [0, 0, 0, 0, 0] },
+    PEN: { type: [Number], default: () => [0, 0, 0, 0, 0] },
+  },
+  currencyVersion: {
+    type: Number,
+  },
   totalMoneySaving: {
     type: Number,
     default: 0,

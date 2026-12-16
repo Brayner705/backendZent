@@ -3,11 +3,16 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HistoryService } from '../../services/history';
 import { ToastService } from '../../services/toast';
+import { CacheService } from '../../services/cache';
+import { CurrencyService } from '../../services/currency';
 import { StatusLoad } from '../../components/status-load/status-load';
 import type { HistoryEntry } from '../../interfaces/history';
+import type { HistoryPageResponse } from '../../interfaces/api';
+import type { CurrencyCode } from '../../interfaces/currency';
 
 interface HistoryFilterForm {
   type: string;
+  currency: CurrencyCode | '';
   from: string;
   to: string;
   search: string;
@@ -20,12 +25,13 @@ interface HistoryFilterForm {
   styleUrl: './history.css',
 })
 export class HistoryPage implements OnInit {
+  readonly currency = inject(CurrencyService);
   private readonly historyService = inject(HistoryService);
   private readonly toast = inject(ToastService);
+  private readonly cache = inject(CacheService);
   private readonly document = inject(DOCUMENT);
 
-  readonly coinSelected = localStorage.getItem('coinSelected') || 'Bs';
-  readonly filters: HistoryFilterForm = { type: '', from: '', to: '', search: '' };
+  readonly filters: HistoryFilterForm = { type: '', currency: '', from: '', to: '', search: '' };
 
   items: HistoryEntry[] = [];
   page = 1;
@@ -39,32 +45,51 @@ export class HistoryPage implements OnInit {
     this.load();
   }
 
+  private cacheKey(): string {
+    return `history:${this.page}:${this.limit}:${this.filters.type}:${this.filters.currency}:${this.filters.from}:${this.filters.to}:${this.filters.search}`;
+  }
+
   load() {
-    this.isLoading = true;
+    const key = this.cacheKey();
+    const cached = this.cache.get<HistoryPageResponse>(key);
+
+    if (cached) {
+      this.applyPage(cached.data);
+      this.isLoading = false;
+      if (cached.fresh) return;
+    } else {
+      this.isLoading = true;
+    }
 
     this.historyService
       .getPage({
         page: this.page,
         limit: this.limit,
         type: this.filters.type,
+        currency: this.filters.currency,
         from: this.filters.from,
         to: this.filters.to,
         search: this.filters.search,
       })
       .subscribe({
         next: (data) => {
-          this.items = data.items;
-          this.page = data.page;
-          this.total = data.total;
-          this.totalPages = data.totalPages;
+          this.cache.set(key, data);
+          this.applyPage(data);
           this.isLoading = false;
         },
         error: (error) => {
           console.error('Error cargando el historial:', error);
-          this.toast.error('No se pudo cargar el historial.');
+          if (!cached) this.toast.error('No se pudo cargar el historial.');
           this.isLoading = false;
         },
       });
+  }
+
+  private applyPage(data: HistoryPageResponse) {
+    this.items = data.items;
+    this.page = data.page;
+    this.total = data.total;
+    this.totalPages = data.totalPages;
   }
 
   applyFilters() {
@@ -74,6 +99,7 @@ export class HistoryPage implements OnInit {
 
   clearFilters() {
     this.filters.type = '';
+    this.filters.currency = '';
     this.filters.from = '';
     this.filters.to = '';
     this.filters.search = '';
@@ -103,6 +129,7 @@ export class HistoryPage implements OnInit {
     this.historyService
       .exportCsv({
         type: this.filters.type,
+        currency: this.filters.currency,
         from: this.filters.from,
         to: this.filters.to,
         search: this.filters.search,

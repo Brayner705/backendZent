@@ -33,6 +33,11 @@ const loandsSchema = new mongoose.Schema({
     type: Date,
     default: Date.now,
   },
+  currency: {
+    type: String,
+    enum: ['VES', 'USD', 'PEN'],
+    default: 'VES',
+  },
 });
 
 loandsSchema.index({ user_id: 1, nameLoand: 1 });

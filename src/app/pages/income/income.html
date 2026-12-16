@@ -12,7 +12,7 @@
     </button>
 
     <div class="trend">
-      <h4>Ingresos por semana</h4>
+      <h4>Ingresos por semana ({{ currency.symbol(currency.selected()) }})</h4>
       <apx-chart
         role="img"
         aria-label="Gráfica de ingresos por semana"
@@ -29,19 +29,24 @@
     <div class="lastMovement">
       <h4>
         Total del mes:
-        <b class="amount">{{ totalMoneyIncome | number: '1.2-2' }} {{ coinSelected }}</b>
+        <b class="amount">
+          {{ totalForSelected() | number: '1.2-2' }}
+          {{ currency.symbol(currency.selected()) }}
+        </b>
       </h4>
 
-      @if (existIncome) {
+      @if (existIncome()) {
         <div class="containerLastMovement">
-          @for (history of historyIncome; track $index) {
+          @for (history of historyIncome(); track history._id) {
             <div class="card">
               <div class="description">
                 <h4>{{ history.nameMovement }}</h4>
                 <h4>{{ history.createdAt | date: 'd MMMM, y' }}</h4>
               </div>
               <div class="bill">
-                <h4>{{ history.money | number: '1.2-2' }} {{ coinSelected }}</h4>
+                <h4>
+                  {{ history.money | number: '1.2-2' }} {{ currency.symbol(history.currency) }}
+                </h4>
               </div>
             </div>
           }
@@ -82,7 +87,18 @@
         </label>
 
         <label class="field">
-          <span class="field__label">Monto</span>
+          <span class="field__label">Moneda</span>
+          <select formControlName="currency">
+            @for (option of currency.options; track option.code) {
+              <option [ngValue]="option.code">{{ option.name }} ({{ option.symbol }})</option>
+            }
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field__label">
+            Monto ({{ currency.symbol(incomeForm.controls.currency.value) }})
+          </span>
           <input
             type="text"
             formControlName="cashIncome"

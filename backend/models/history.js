@@ -19,6 +19,11 @@ const historySchema = new mongoose.Schema({
     type: Number,
     required: true,
   },
+  currency: {
+    type: String,
+    enum: ['VES', 'USD', 'PEN'],
+    default: 'VES',
+  },
   createdAt: {
     type: Date,
     default: Date.now,

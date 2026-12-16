@@ -1,0 +1,21 @@
+<div
+  class="dialog confirm-dialog"
+  role="dialog"
+  aria-modal="true"
+  [attr.aria-labelledby]="titleId"
+  tabindex="-1"
+  appModal
+  (appModalClose)="cancelled.emit()"
+>
+  <h3 [id]="titleId">{{ title() }}</h3>
+  <p class="confirm-message">{{ message() }}</p>
+
+  <div class="confirm-actions">
+    <button type="button" class="btn btn--ghost" (click)="cancelled.emit()">
+      {{ cancelLabel() }}
+    </button>
+    <button type="button" class="btn btn--danger" (click)="confirmed.emit()">
+      {{ confirmLabel() }}
+    </button>
+  </div>
+</div>

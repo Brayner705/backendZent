@@ -2,7 +2,6 @@ import expres from 'express';
 import { Spent } from '../models/spent.js';
 import { History } from '../models/history.js';
 import { User } from '../models/user.js';
-import { getWeekOfMonthCaracas } from '../utils/date.js';
 import {
   addAmount,
   isPositiveAmount,
@@ -12,71 +11,78 @@ import {
 } from '../utils/money.js';
 import { HttpError } from '../utils/httpError.js';
 import { sessionOptions, withSession, withTransaction } from '../utils/transactions.js';
+import {
+  addToWeekMap,
+  ensureSpentCurrency,
+  ensureUserCurrency,
+  normalizeWeeks,
+  parseCurrency,
+  primaryCurrency,
+  weekTotals,
+} from '../utils/currency.js';
 
 const router = expres.Router();
+
+export const spentSummary = (spent, history) => {
+  const weeks = normalizeWeeks(spent.weeklySpent);
+
+  return { weeks, totals: weekTotals(weeks), history };
+};
+
+export const createSpentDoc = (userId) => ({
+  user_id: userId,
+  currencyVersion: 1,
+});
 
 // Registrar un gasto y actualizar el total gastado del mes
 router.post('/', async (req, res) => {
   const userId = req.userId;
   const { nameSpent, amountSpent } = req.body;
 
-  const amount = parseAmount(amountSpent);
-
-  if (typeof nameSpent !== 'string' || !nameSpent.trim()) {
-    return res.status(400).send({ error: 'El nombre del gasto es requerido' });
-  }
-
-  if (!isPositiveAmount(amount)) {
-    return res.status(400).send({ error: 'El monto debe ser mayor a 0' });
-  }
-
   try {
-    const summary = await withTransaction(async (session) => {
+    const amount = parseAmount(amountSpent);
+    const currency = parseCurrency(req.body.currency);
+
+    if (typeof nameSpent !== 'string' || !nameSpent.trim()) {
+      return res.status(400).send({ error: 'El nombre del gasto es requerido' });
+    }
+
+    if (!isPositiveAmount(amount)) {
+      return res.status(400).send({ error: 'El monto debe ser mayor a 0' });
+    }
+
+    let updatedSpent;
+
+    await withTransaction(async (session) => {
       const user = await withSession(User.findById(userId), session);
       if (!user) throw new HttpError(404, 'User not found');
 
-      user.totalMoney = subtractAmount(user.totalMoney, amount);
+      ensureUserCurrency(user);
+
+      user.balances[currency] = subtractAmount(user.balances[currency], amount);
       user.totalMoneySpent = addAmount(user.totalMoneySpent, amount);
 
       let spent = await withSession(Spent.findOne({ user_id: userId }), session);
 
       if (!spent) {
-        const [created] = await Spent.create(
-          [
-            {
-              user_id: userId,
-              totalWeek1Spent: 0,
-              totalWeek2Spent: 0,
-              totalWeek3Spent: 0,
-              totalWeek4Spent: 0,
-              totalWeek5Spent: 0,
-            },
-          ],
-          sessionOptions(session),
-        );
+        const [created] = await Spent.create([createSpentDoc(userId)], sessionOptions(session));
         spent = created;
       }
 
-      const totalSpent = await saveWeekSpent(spent, amount, session);
+      ensureSpentCurrency(spent, primaryCurrency(user));
+      await saveWeekSpent(spent, amount, currency, session);
 
       const newHistory = new History({
         user_id: userId,
         nameMovement: nameSpent.trim(),
         typeOperation: 'Spent',
         money: amount,
+        currency,
       });
 
       await newHistory.save(sessionOptions(session));
       await user.save(sessionOptions(session));
-
-      return {
-        totalSpent,
-        week1: spent.totalWeek1Spent,
-        week2: spent.totalWeek2Spent,
-        week3: spent.totalWeek3Spent,
-        week4: spent.totalWeek4Spent,
-        week5: spent.totalWeek5Spent,
-      };
+      updatedSpent = spent;
     });
 
     const history = await History.find({ user_id: userId, typeOperation: 'Spent' })
@@ -86,8 +92,7 @@ router.post('/', async (req, res) => {
     return res.status(200).json({
       message: 'Spent history added successfully',
       status: 'true',
-      history,
-      ...summary,
+      ...spentSummary(updatedSpent, history),
     });
   } catch (error) {
     if (error instanceof HttpError) {
@@ -99,39 +104,32 @@ router.post('/', async (req, res) => {
   }
 });
 
-// Total gastado del usuario
+// Totales por moneda del usuario
 router.get('/', async (req, res) => {
   try {
     const userId = req.userId;
-    const spent = await Spent.findOne({ user_id: userId });
-    const user = await User.findById(userId).select('totalMoney');
+    const user = await User.findById(userId);
 
     if (!user) return res.status(404).send({ error: 'User not found' });
-    if (!spent) return res.status(404).send({ error: 'User not found' });
 
-    const totalSpent = round2(
-      spent.totalWeek1Spent +
-        spent.totalWeek2Spent +
-        spent.totalWeek3Spent +
-        spent.totalWeek4Spent +
-        spent.totalWeek5Spent,
-    );
+    let spent = await Spent.findOne({ user_id: userId });
+
+    if (!spent) {
+      spent = await Spent.create(createSpentDoc(userId));
+    } else if (ensureSpentCurrency(spent, primaryCurrency(user))) {
+      await spent.save();
+    }
+
+    if (ensureUserCurrency(user)) await user.save();
 
     const history = await History.find({ user_id: userId, typeOperation: 'Spent' })
       .sort({ createdAt: -1 })
       .limit(5);
 
-    // Ya no se reinician los acumulados aquí: eso lo hace la tarea mensual.
     return res.status(200).json({
       message: 'Spent fetched successfully',
       status: history.length > 0 ? 'true' : 'false',
-      totalSpent,
-      history,
-      week1: spent.totalWeek1Spent,
-      week2: spent.totalWeek2Spent,
-      week3: spent.totalWeek3Spent,
-      week4: spent.totalWeek4Spent,
-      week5: spent.totalWeek5Spent,
+      ...spentSummary(spent, history),
     });
   } catch (error) {
     console.error('Error fetching spent:', error);
@@ -139,36 +137,14 @@ router.get('/', async (req, res) => {
   }
 });
 
-export const saveWeekSpent = async (userSpent, money, session = null) => {
+export const saveWeekSpent = async (userSpent, money, currency = 'VES', session = null) => {
   const amount = round2(money);
 
-  switch (getWeekOfMonthCaracas()) {
-    case 1:
-      userSpent.totalWeek1Spent = addAmount(userSpent.totalWeek1Spent, amount);
-      break;
-    case 2:
-      userSpent.totalWeek2Spent = addAmount(userSpent.totalWeek2Spent, amount);
-      break;
-    case 3:
-      userSpent.totalWeek3Spent = addAmount(userSpent.totalWeek3Spent, amount);
-      break;
-    case 4:
-      userSpent.totalWeek4Spent = addAmount(userSpent.totalWeek4Spent, amount);
-      break;
-    default:
-      userSpent.totalWeek5Spent = addAmount(userSpent.totalWeek5Spent, amount);
-      break;
-  }
-
+  userSpent.weeklySpent = addToWeekMap(userSpent.weeklySpent, currency, amount);
+  userSpent.markModified('weeklySpent');
   await userSpent.save(sessionOptions(session));
 
-  return round2(
-    userSpent.totalWeek1Spent +
-      userSpent.totalWeek2Spent +
-      userSpent.totalWeek3Spent +
-      userSpent.totalWeek4Spent +
-      userSpent.totalWeek5Spent,
-  );
+  return weekTotals(userSpent.weeklySpent)[currency];
 };
 
 export default router;

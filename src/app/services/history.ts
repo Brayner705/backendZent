@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
 import type { HistoryPageResponse } from '../interfaces/api';
+import type { CurrencyCode } from '../interfaces/currency';
 
 export interface HistoryFilters {
   page?: number;
@@ -10,6 +11,7 @@ export interface HistoryFilters {
   from?: string;
   to?: string;
   search?: string;
+  currency?: CurrencyCode | '';
 }
 
 @Injectable({

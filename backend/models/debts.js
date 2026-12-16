@@ -44,6 +44,11 @@ const debtsSchema = new mongoose.Schema({
     type: Date,
     default: null,
   },
+  currency: {
+    type: String,
+    enum: ['VES', 'USD', 'PEN'],
+    default: 'VES',
+  },
 });
 
 // El nombre de la deuda es único por usuario, no globalmente.

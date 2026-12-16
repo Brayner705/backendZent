@@ -5,146 +5,199 @@
 <section class="goal">
   <h1>Ahorros</h1>
 
-  @if (!goalDisplay && !savingDisplay) {
-    <div class="goal__actions">
+  @switch (display) {
+    @case (0) {
       <button type="button" class="add-btn" (click)="openGoalForm()">
         <i class="fa-solid fa-circle-plus" aria-hidden="true"></i>
         Crear meta
       </button>
-      <button type="button" class="add-btn" (click)="openSavingForm()">
-        <i class="fa-solid fa-piggy-bank" aria-hidden="true"></i>
-        Agregar ahorro
-      </button>
-    </div>
 
-    <div class="goal-list">
-      <h4>Metas</h4>
+      <div class="goal-list">
+        <h4>Metas</h4>
 
-      @if (goals.length > 0) {
-        @for (goal of goals; track goal._id) {
-          <div class="mainGoal">
-            <h3>{{ goal.nameGoal }}</h3>
-            <h4>
-              {{ goal.percentage }}% ahorrado · {{ goal.totalSaved | number: '1.2-2' }} de
-              {{ goal.totalGoal | number: '1.2-2' }}
-            </h4>
+        @if (goals.length > 0) {
+          @for (goal of goals; track goal._id) {
+            <div class="entry-card">
+              <button
+                type="button"
+                class="entry-card__body"
+                [attr.aria-label]="'Meta ' + goal.nameGoal + ', agregar ahorro'"
+                (click)="openSavingForm(goal)"
+              >
+                <span class="entry-title">{{ goal.nameGoal }}</span>
+                <span class="entry-meta">
+                  {{ goal.percentage }}% ahorrado · {{ goal.totalSaved | number: '1.2-2' }} de
+                  {{ goal.totalGoal | number: '1.2-2' }} {{ currency.symbol(goal.currency) }}
+                </span>
+                <span class="containerBar" aria-hidden="true">
+                  <span class="fillBar" [style.width.%]="goal.percentage">
+                    {{ goal.percentage }}%
+                  </span>
+                </span>
+              </button>
+
+              <div class="entry-card__actions">
+                <button
+                  type="button"
+                  class="icon-btn"
+                  [attr.aria-label]="'Editar meta ' + goal.nameGoal"
+                  (click)="openEditGoal(goal)"
+                >
+                  <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn icon-btn--danger"
+                  [attr.aria-label]="'Eliminar meta ' + goal.nameGoal"
+                  (click)="askDeleteGoal(goal)"
+                >
+                  <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                </button>
+              </div>
+            </div>
+          }
+        } @else {
+          <div class="empty-state">
+            <i class="fa-solid fa-piggy-bank" aria-hidden="true"></i>
+            <h2>Aún no hay metas</h2>
+            <p>Crea una meta y pulsa sobre ella para registrar tus ahorros.</p>
+          </div>
+        }
+      </div>
+    }
+
+    @case (1) {
+      <div
+        class="loanDisplay dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="goal-form-title"
+        tabindex="-1"
+        appModal
+        (appModalClose)="closeGoalForm()"
+      >
+        <button
+          type="button"
+          class="icon-btn modal-close"
+          aria-label="Cerrar formulario de meta"
+          (click)="closeGoalForm()"
+        >
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+
+        <h3 id="goal-form-title">{{ editingGoalId ? 'Editar meta' : 'Nueva meta' }}</h3>
+
+        <form [formGroup]="goalForm" (ngSubmit)="saveGoal()" novalidate>
+          <label class="field">
+            <span class="field__label">Nombre de la meta</span>
+            <input type="text" formControlName="nameGoal" placeholder="Ej. Viaje de fin de año" />
+          </label>
+
+          <label class="field">
+            <span class="field__label">Moneda</span>
+            <select formControlName="currency">
+              @for (option of currency.options; track option.code) {
+                <option [ngValue]="option.code">{{ option.name }} ({{ option.symbol }})</option>
+              }
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="field__label">
+              Monto objetivo ({{ currency.symbol(goalForm.controls.currency.value) }})
+            </span>
+            <input
+              type="text"
+              formControlName="totalGoal"
+              inputmode="decimal"
+              placeholder="0,00"
+              mask="separator.2"
+              thousandSeparator="."
+              decimalMarker=","
+            />
+          </label>
+
+          <button type="submit" class="btn btn--primary" [disabled]="isLoading()">
+            @if (isLoading()) {
+              <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+            }
+            {{ editingGoalId ? 'Guardar cambios' : 'Guardar meta' }}
+          </button>
+        </form>
+      </div>
+    }
+
+    @case (2) {
+      <div
+        class="loanDisplay dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="saving-form-title"
+        tabindex="-1"
+        appModal
+        (appModalClose)="closeSavingForm()"
+      >
+        <button
+          type="button"
+          class="icon-btn modal-close"
+          aria-label="Cerrar formulario de ahorro"
+          (click)="closeSavingForm()"
+        >
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+
+        <h3 id="saving-form-title">Agregar ahorro</h3>
+
+        @if (selectedGoal; as goal) {
+          <div class="saving-goal">
+            <h4>{{ goal.nameGoal }}</h4>
+            <p>
+              {{ goal.totalSaved | number: '1.2-2' }} de {{ goal.totalGoal | number: '1.2-2' }}
+              {{ currency.symbol(goal.currency) }} · {{ goal.percentage }}%
+            </p>
             <div class="containerBar" aria-hidden="true">
               <div class="fillBar" [style.width.%]="goal.percentage">{{ goal.percentage }}%</div>
             </div>
           </div>
+
+          <form [formGroup]="savingForm" (ngSubmit)="saveSaving()" novalidate>
+            <label class="field">
+              <span class="field__label">
+                Cantidad a ahorrar ({{ currency.symbol(goal.currency) }})
+              </span>
+              <input
+                type="text"
+                formControlName="totalToSave"
+                inputmode="decimal"
+                placeholder="0,00"
+                mask="separator.2"
+                thousandSeparator="."
+                decimalMarker=","
+              />
+            </label>
+
+            <button type="submit" class="btn btn--primary" [disabled]="isLoading()">
+              @if (isLoading()) {
+                <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+              }
+              Guardar ahorro
+            </button>
+          </form>
         }
-      } @else {
-        <div class="empty-state">
-          <i class="fa-solid fa-piggy-bank" aria-hidden="true"></i>
-          <h2>Aún no hay metas</h2>
-          <p>Crea una meta y registra tus ahorros para ver el progreso.</p>
-        </div>
-      }
-    </div>
-  }
+      </div>
+    }
 
-  @if (goalDisplay) {
-    <div
-      class="loanDisplay dialog"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="goal-form-title"
-      tabindex="-1"
-      appModal
-      (appModalClose)="closeGoalForm()"
-    >
-      <button
-        type="button"
-        class="icon-btn modal-close"
-        aria-label="Cerrar formulario de meta"
-        (click)="closeGoalForm()"
-      >
-        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-      </button>
-
-      <h3 id="goal-form-title">Nueva meta</h3>
-
-      <form [formGroup]="goalForm" (ngSubmit)="saveGoal()" novalidate>
-        <label class="field">
-          <span class="field__label">Nombre de la meta</span>
-          <input type="text" formControlName="nameGoal" placeholder="Ej. Viaje de fin de año" />
-        </label>
-
-        <label class="field">
-          <span class="field__label">Monto objetivo</span>
-          <input
-            type="text"
-            formControlName="totalGoal"
-            inputmode="decimal"
-            placeholder="0,00"
-            mask="separator.2"
-            thousandSeparator="."
-            decimalMarker=","
-          />
-        </label>
-
-        <button type="submit" class="btn btn--primary" [disabled]="isLoading()">
-          @if (isLoading()) {
-            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
-          }
-          Guardar meta
-        </button>
-      </form>
-    </div>
-  }
-
-  @if (savingDisplay) {
-    <div
-      class="loanDisplay dialog"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="saving-form-title"
-      tabindex="-1"
-      appModal
-      (appModalClose)="closeSavingForm()"
-    >
-      <button
-        type="button"
-        class="icon-btn modal-close"
-        aria-label="Cerrar formulario de ahorro"
-        (click)="closeSavingForm()"
-      >
-        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-      </button>
-
-      <h3 id="saving-form-title">Agregar ahorro</h3>
-
-      <form [formGroup]="savingForm" (ngSubmit)="saveSaving()" novalidate>
-        <label class="field">
-          <span class="field__label">Meta</span>
-          <select formControlName="categorySaving">
-            <option value="" disabled>Selecciona una meta…</option>
-            @for (goal of goals; track goal._id) {
-              <option [value]="goal.nameGoal">{{ goal.nameGoal }}</option>
-            }
-          </select>
-        </label>
-
-        <label class="field">
-          <span class="field__label">Cantidad a ahorrar</span>
-          <input
-            type="text"
-            formControlName="totalToSave"
-            inputmode="decimal"
-            placeholder="0,00"
-            mask="separator.2"
-            thousandSeparator="."
-            decimalMarker=","
-          />
-        </label>
-
-        <button type="submit" class="btn btn--primary" [disabled]="isLoading()">
-          @if (isLoading()) {
-            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
-          }
-          Guardar ahorro
-        </button>
-      </form>
-    </div>
+    @case (3) {
+      <app-confirm-dialog
+        title="Eliminar meta"
+        [message]="
+          '¿Seguro que quieres eliminar la meta ' +
+          (selectedGoal?.nameGoal ?? '') +
+          '? Esta acción no se puede deshacer.'
+        "
+        (confirmed)="confirmDeleteGoal()"
+        (cancelled)="cancelDeleteGoal()"
+      ></app-confirm-dialog>
+    }
   }
 </section>
