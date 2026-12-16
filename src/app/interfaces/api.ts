@@ -30,9 +30,21 @@ export interface DashboardResponse {
   goal: Goal;
 }
 
+export interface BalanceSettings {
+  debts: boolean;
+  loans: boolean;
+  savings: boolean;
+}
+
 export interface ProfileResponse {
   username: string;
   createdAt?: string;
+  balanceSettings: BalanceSettings;
+}
+
+export interface BalanceSettingsResponse {
+  message: string;
+  balanceSettings: BalanceSettings;
 }
 
 export interface ResetResponse {

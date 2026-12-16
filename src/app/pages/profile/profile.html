@@ -64,6 +64,68 @@
     </button>
   </section>
 
+  <section class="profile-card" aria-labelledby="balance-title">
+    <div class="profile-card__heading">
+      <h2 id="balance-title">Balance y saldos</h2>
+      <p>Activa o desactiva qué operaciones modifican tu saldo disponible.</p>
+    </div>
+
+    <div class="profile-switches">
+      <label class="profile-switch">
+        <span class="profile-switch__copy">
+          <strong>Deudas</strong>
+          <small>Los abonos a deudas descuentan del saldo.</small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          [checked]="balanceSettings().debts"
+          [attr.aria-checked]="balanceSettings().debts"
+          [disabled]="isSavingBalance()"
+          (change)="toggleBalance('debts', $event)"
+        />
+      </label>
+
+      <label class="profile-switch">
+        <span class="profile-switch__copy">
+          <strong>Préstamos</strong>
+          <small>Los abonos que recibes suman al saldo.</small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          [checked]="balanceSettings().loans"
+          [attr.aria-checked]="balanceSettings().loans"
+          [disabled]="isSavingBalance()"
+          (change)="toggleBalance('loans', $event)"
+        />
+      </label>
+
+      <label class="profile-switch">
+        <span class="profile-switch__copy">
+          <strong>Ahorros</strong>
+          <small>Lo que ahorras en tus metas descuenta del saldo.</small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          [checked]="balanceSettings().savings"
+          [attr.aria-checked]="balanceSettings().savings"
+          [disabled]="isSavingBalance()"
+          (change)="toggleBalance('savings', $event)"
+        />
+      </label>
+    </div>
+
+    <p class="field__hint" role="status" aria-live="polite">
+      {{
+        isSavingBalance()
+          ? 'Guardando cambios…'
+          : 'Los cambios se guardan automáticamente y aplican a los próximos movimientos.'
+      }}
+    </p>
+  </section>
+
   <section class="profile-card" aria-labelledby="session-title">
     <div class="profile-card__heading">
       <h2 id="session-title">Sesión</h2>

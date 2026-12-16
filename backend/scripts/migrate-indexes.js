@@ -5,6 +5,7 @@ import { Goals } from '../models/goal.js';
 import { Loans } from '../models/loans.js';
 import { History } from '../models/history.js';
 import { HistoryArchive } from '../models/historyArchive.js';
+import { dropLegacyGlobalIndexes } from '../utils/indexes.js';
 
 /**
  * Sincroniza los índices de la base de datos con los modelos.
@@ -22,6 +23,8 @@ const main = async () => {
 
   await mongoose.connect(process.env.MONGO_URL);
   console.log(`Base de datos: ${mongoose.connection.name}`);
+
+  await dropLegacyGlobalIndexes();
 
   for (const model of [Debts, Goals, Loans, History, HistoryArchive]) {
     await model.syncIndexes();

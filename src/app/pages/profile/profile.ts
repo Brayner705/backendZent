@@ -12,7 +12,15 @@ import { contrastRatio, MIN_CONTRAST } from '../../utils/contrast';
 import { StatusLoad } from '../../components/status-load/status-load';
 import { ConfirmDialogComponent } from '../../components/confirm-dialog/confirm-dialog';
 import type { CurrencyCode } from '../../interfaces/currency';
-import type { DashboardResponse, ProfileResponse } from '../../interfaces/api';
+import type { BalanceSettings, DashboardResponse, ProfileResponse } from '../../interfaces/api';
+
+const DEFAULT_BALANCE_SETTINGS: BalanceSettings = {
+  debts: true,
+  loans: true,
+  savings: false,
+};
+
+const PROFILE_CACHE_KEY = 'profile:v2';
 
 @Component({
   selector: 'app-profile',
@@ -32,9 +40,11 @@ export class Profile implements OnInit, OnDestroy {
 
   readonly isLoading = signal(false);
   readonly isResetting = signal(false);
+  readonly isSavingBalance = signal(false);
   readonly confirmReset = signal(false);
   readonly username = signal('');
   readonly createdAt = signal<string | null>(null);
+  readonly balanceSettings = signal<BalanceSettings>(DEFAULT_BALANCE_SETTINGS);
   readonly initial = computed(() => this.username().trim().charAt(0).toUpperCase() || 'Z');
 
   primaryColor = this.theme.background();
@@ -42,7 +52,7 @@ export class Profile implements OnInit, OnDestroy {
   private themeDirty = false;
 
   ngOnInit(): void {
-    const cached = this.cache.get<ProfileResponse>('profile', 5 * 60_000);
+    const cached = this.cache.get<ProfileResponse>(PROFILE_CACHE_KEY, 5 * 60_000);
     const dashboard = this.cache.get<DashboardResponse>('dashboard');
 
     if (cached) {
@@ -56,7 +66,7 @@ export class Profile implements OnInit, OnDestroy {
 
     this.profileService.getProfile().subscribe({
       next: (data) => {
-        this.cache.set('profile', data);
+        this.cache.set(PROFILE_CACHE_KEY, data);
         this.applyProfile(data);
         this.isLoading.set(false);
       },
@@ -78,6 +88,50 @@ export class Profile implements OnInit, OnDestroy {
   private applyProfile(data: ProfileResponse) {
     this.username.set(data.username ?? '');
     this.createdAt.set(data.createdAt ?? null);
+    this.balanceSettings.set(
+      data.balanceSettings
+        ? { ...DEFAULT_BALANCE_SETTINGS, ...data.balanceSettings }
+        : { ...DEFAULT_BALANCE_SETTINGS },
+    );
+  }
+
+  toggleBalance(key: keyof BalanceSettings, event: Event) {
+    if (this.isSavingBalance()) {
+      (event.target as HTMLInputElement).checked = this.balanceSettings()[key];
+      return;
+    }
+
+    const input = event.target as HTMLInputElement;
+    const checked = input.checked;
+    const previous = this.balanceSettings();
+    const next: BalanceSettings = { ...previous, [key]: checked };
+
+    this.balanceSettings.set(next);
+    this.isSavingBalance.set(true);
+
+    this.profileService.updateBalanceSettings(next).subscribe({
+      next: (data) => {
+        const settings = data.balanceSettings ?? next;
+
+        this.balanceSettings.set(settings);
+        this.isSavingBalance.set(false);
+        this.cache.set(PROFILE_CACHE_KEY, {
+          username: this.username(),
+          createdAt: this.createdAt() ?? undefined,
+          balanceSettings: settings,
+        } satisfies ProfileResponse);
+        this.toast.success('Preferencias de saldo actualizadas.');
+      },
+      error: (err) => {
+        console.error('No se pudieron actualizar las preferencias de saldo: ', err);
+        this.balanceSettings.set(previous);
+        input.checked = previous[key];
+        this.isSavingBalance.set(false);
+        this.toast.error(
+          err.error?.error ?? 'No se pudieron actualizar las preferencias de saldo.',
+        );
+      },
+    });
   }
 
   private previewTheme() {
@@ -135,6 +189,7 @@ export class Profile implements OnInit, OnDestroy {
         this.theme.reset();
         this.themeDirty = false;
         this.currency.setSelected('VES');
+        this.balanceSettings.set({ ...DEFAULT_BALANCE_SETTINGS });
         this.primaryColor = this.theme.background();
         this.secundaryColor = this.theme.text();
         this.toast.success('Aplicación restablecida.');

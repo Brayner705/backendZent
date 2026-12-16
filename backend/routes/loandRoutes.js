@@ -15,6 +15,7 @@ import {
 import { HttpError } from '../utils/httpError.js';
 import { sessionOptions, withSession, withTransaction } from '../utils/transactions.js';
 import { ensureUserCurrency, parseCurrency } from '../utils/currency.js';
+import { ensureBalanceSettings } from '../utils/balanceSettings.js';
 
 const router = express.Router();
 
@@ -189,10 +190,14 @@ router.put('/payment', async (req, res) => {
       }
 
       ensureUserCurrency(userFind);
+      ensureBalanceSettings(userFind);
 
       const currency = loan.currency || 'VES';
 
-      userFind.balances[currency] = addAmount(userFind.balances[currency], amount);
+      if (userFind.balanceSettings.loans) {
+        userFind.balances[currency] = addAmount(userFind.balances[currency], amount);
+      }
+
       saveWeekIncome(userFind, amount, currency);
       await userFind.save(sessionOptions(session));
 

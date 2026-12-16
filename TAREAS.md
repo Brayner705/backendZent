@@ -186,4 +186,7 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se pued
 - [x] **Avatar con la inicial del usuario** en el tablero como acceso directo a Perfil.
 - [x] Tema centralizado en `ThemeService` y aplicado desde el arranque; el contenido reserva espacio para la barra flotante y los toasts.
 - [x] **Restablecer toda la app**: `POST /profile/reset` borra movimientos, deudas, préstamos, metas, historial y saldos del usuario sin borrar la cuenta; el frontend limpia la caché, restaura tema y moneda por defecto. Confirmación destructiva explícita.
-- [x] Validación: integración local de perfil/reset OK, backend **30/30**, `pnpm lint` OK, `pnpm build` OK y **Karma 13/13**.
+- [x] **Balance y saldos en Perfil**: interruptores para activar/desactivar si los abonos de deudas, los préstamos y los ahorros afectan al saldo (por defecto: deudas y préstamos sí, ahorros no). Persistido en `user.balanceSettings`; los ahorros descuentan en la moneda de la meta cuando se activan.
+- [x] **Nombres únicos por usuario**: eliminados los índices globales heredados `goals.nameGoal_1` y `debts.nameDebts_1` (se limpian también automáticamente al conectar y en `npm run migrate:indexes`); dos usuarios pueden tener metas/deudas con el mismo nombre y solo se bloquea el duplicado dentro del mismo usuario.
+- [x] **Abonos de deuda**: corregido el cálculo del pendiente (antes restaba dos veces lo pagado y rechazaba abonos válidos).
+- [x] Validación: integración local de perfil/reset/preferencias/índices OK, backend **33/33**, `pnpm lint` OK, `pnpm build` OK y **Karma 13/13**.
