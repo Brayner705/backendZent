@@ -140,6 +140,93 @@
   width: 100%;
 }
 
+.profile-switches {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profile-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background-color: rgba(255, 255, 255, 0.025);
+  cursor: pointer;
+}
+
+.profile-switch__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.profile-switch__copy strong {
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--textTitle);
+}
+
+.profile-switch__copy small {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--secundaryText);
+}
+
+.profile-switch input[type='checkbox'] {
+  position: relative;
+  flex-shrink: 0;
+  width: 48px;
+  height: 28px;
+  border: 1px solid var(--borderStrong);
+  border-radius: 999px;
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+}
+
+.profile-switch input[type='checkbox']::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: #eaf3fb;
+  transition:
+    transform 180ms ease,
+    background-color 180ms ease;
+}
+
+.profile-switch input[type='checkbox']:checked {
+  border-color: transparent;
+  background: linear-gradient(180deg, var(--primaryText), #4aa3d8);
+}
+
+.profile-switch input[type='checkbox']:checked::after {
+  background-color: #06111e;
+  transform: translateX(20px);
+}
+
+.profile-switch input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.profile-switch input[type='checkbox']:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 .profile-card--danger {
   border-color: rgba(255, 138, 128, 0.35);
   background-color: rgba(255, 138, 128, 0.04);

@@ -1,7 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
-import type { ProfileResponse, ResetResponse } from '../interfaces/api';
+import type {
+  BalanceSettings,
+  BalanceSettingsResponse,
+  ProfileResponse,
+  ResetResponse,
+} from '../interfaces/api';
 
 @Injectable({
   providedIn: 'root',
@@ -12,6 +17,10 @@ export class ProfileService {
 
   getProfile() {
     return this.http.get<ProfileResponse>(this.url);
+  }
+
+  updateBalanceSettings(settings: BalanceSettings) {
+    return this.http.put<BalanceSettingsResponse>(`${this.url}/balance-settings`, settings);
   }
 
   resetApp() {
