@@ -1,7 +1,7 @@
 .toast-region {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--navHeight) + var(--safe-bottom) + 14px);
+  bottom: calc(var(--navHeight) + var(--safe-bottom) + 24px);
   transform: translateX(-50%);
   z-index: 2000;
   display: flex;

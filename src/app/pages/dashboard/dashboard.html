@@ -5,15 +5,6 @@
 <section class="dashboard">
   <div class="headerDashboard">
     <h1>Hola, {{ username }}</h1>
-    <button
-      type="button"
-      class="icon-btn"
-      [attr.aria-label]="isSetting ? 'Cerrar ajustes' : 'Abrir ajustes'"
-      [attr.aria-expanded]="isSetting"
-      (click)="setting()"
-    >
-      <i class="fa-solid fa-gear" aria-hidden="true"></i>
-    </button>
   </div>
 
   <div class="dolarPrice">
@@ -21,129 +12,70 @@
     <h3>Paralelo: {{ paraleloPrice() | number: '1.2-2' }} Bs</h3>
   </div>
 
-  @if (!isSetting) {
-    <div class="main">
-      <h4>Saldos</h4>
-      @for (entry of balanceEntries(); track entry.code) {
-        <h3>
-          {{ entry.value | number: '1.2-2' }}
-          <small>{{ currency.symbol(entry.code) }}</small>
-        </h3>
-      }
-    </div>
+  <div class="main">
+    <h4>Saldos</h4>
+    @for (entry of balanceEntries(); track entry.code) {
+      <h3>
+        {{ entry.value | number: '1.2-2' }}
+        <small>{{ currency.symbol(entry.code) }}</small>
+      </h3>
+    }
+  </div>
 
-    <div class="goal">
-      <h4>Metas de ahorro</h4>
-      <a class="mainGoal" routerLink="/goal" aria-label="Ver metas de ahorro">
-        <h3>{{ goal()?.nameGoal || 'No hay metas establecidas' }}</h3>
-        @if (goal(); as goalData) {
-          @if (goalData.nameGoal) {
-            <p class="goal-amount">
-              {{ goalData.totalSaved | number: '1.2-2' }} /
-              {{ goalData.totalGoal | number: '1.2-2' }}
-              {{ currency.symbol(goalData.currency) }}
-            </p>
-          }
+  <div class="goal">
+    <h4>Metas de ahorro</h4>
+    <a class="mainGoal" routerLink="/goal" aria-label="Ver metas de ahorro">
+      <h3>{{ goal()?.nameGoal || 'No hay metas establecidas' }}</h3>
+      @if (goal(); as goalData) {
+        @if (goalData.nameGoal) {
+          <p class="goal-amount">
+            {{ goalData.totalSaved | number: '1.2-2' }} /
+            {{ goalData.totalGoal | number: '1.2-2' }}
+            {{ currency.symbol(goalData.currency) }}
+          </p>
         }
-        <div class="containerBar" aria-hidden="true">
-          <div class="fillBar" [style.width.%]="goal()?.percentage ?? 0">
-            {{ goal()?.percentage ?? 0 }}%
-          </div>
+      }
+      <div class="containerBar" aria-hidden="true">
+        <div class="fillBar" [style.width.%]="goal()?.percentage ?? 0">
+          {{ goal()?.percentage ?? 0 }}%
         </div>
+      </div>
+    </a>
+  </div>
+
+  <div class="lastMovement">
+    <div class="lastMovement__header">
+      <h4>Últimos movimientos</h4>
+      <a routerLink="/history" class="link-more">
+        Ver historial
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
       </a>
     </div>
 
-    <div class="lastMovement">
-      <div class="lastMovement__header">
-        <h4>Últimos movimientos</h4>
-        <a routerLink="/history" class="link-more">
-          Ver historial
-          <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
-        </a>
-      </div>
-
-      @if (existHistory) {
-        <div class="containerLastMovement">
-          @for (history of histories; track history._id) {
-            <div class="card">
-              <div class="description">
-                <h4>
-                  {{ history.nameMovement }} ({{
-                    history.typeOperation === 'Income' ? 'Ingreso' : 'Gasto'
-                  }})
-                </h4>
-                <h4>{{ history.createdAt | date: 'd MMMM, y' }}</h4>
-              </div>
-              <div class="bill">
-                <h4>
-                  {{ history.money | number: '1.2-2' }} {{ currency.symbol(history.currency) }}
-                </h4>
-              </div>
+    @if (existHistory) {
+      <div class="containerLastMovement">
+        @for (history of histories; track history._id) {
+          <div class="card">
+            <div class="description">
+              <h4>
+                {{ history.nameMovement }} ({{
+                  history.typeOperation === 'Income' ? 'Ingreso' : 'Gasto'
+                }})
+              </h4>
+              <h4>{{ history.createdAt | date: 'd MMMM, y' }}</h4>
             </div>
-          }
-        </div>
-      } @else {
-        <div class="empty-state">
-          <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
-          <h2>No hay movimientos aún</h2>
-          <p>Cuando registres un ingreso o un gasto aparecerá aquí.</p>
-        </div>
-      }
-    </div>
-  } @else {
-    <div class="setting">
-      <h4>Configuración</h4>
-
-      <div class="coin">
-        <label for="coin">Moneda por defecto</label>
-        <select
-          id="coin"
-          name="coin"
-          [ngModel]="currency.selected()"
-          (ngModelChange)="selectCurrency($event)"
-        >
-          @for (option of currency.options; track option.code) {
-            <option [ngValue]="option.code">{{ option.name }} ({{ option.symbol }})</option>
-          }
-        </select>
+            <div class="bill">
+              <h4>{{ history.money | number: '1.2-2' }} {{ currency.symbol(history.currency) }}</h4>
+            </div>
+          </div>
+        }
       </div>
-      <p class="field__hint">
-        Se usa como moneda inicial al registrar ingresos, gastos, deudas, préstamos y metas.
-      </p>
-
-      <div class="colorTheme">
-        <div>
-          <h3 id="bg-color-label">Color principal</h3>
-          <input
-            type="color"
-            name="color"
-            id="color"
-            aria-labelledby="bg-color-label"
-            [value]="primaryColor"
-            (input)="changeColorBackground($event)"
-          />
-        </div>
-        <div>
-          <h3 id="text-color-label">Color secundario</h3>
-          <input
-            type="color"
-            name="colorTitle"
-            id="colorTitle"
-            aria-labelledby="text-color-label"
-            [value]="secundaryColor"
-            (input)="changeColorTitle($event)"
-          />
-        </div>
+    } @else {
+      <div class="empty-state">
+        <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+        <h2>No hay movimientos aún</h2>
+        <p>Cuando registres un ingreso o un gasto aparecerá aquí.</p>
       </div>
-
-      <button type="button" (click)="save()" class="save">
-        <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
-        Guardar ajustes
-      </button>
-      <button type="button" (click)="logout()" class="logout">
-        <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
-        Cerrar sesión
-      </button>
-    </div>
-  }
+    }
+  </div>
 </section>
