@@ -30,18 +30,29 @@ test('buildHistoryMatch rechaza fechas imposibles', () => {
   assert.throws(() => buildHistoryMatch(userId, { to: '2026-13-01' }), /fecha/i);
 });
 
-test('toCsv agrega BOM, cabecera y escapa fórmulas', () => {
+test('buildHistoryMatch filtra por moneda', () => {
+  assert.deepEqual(buildHistoryMatch(userId, { currency: 'USD' }).$or, [{ currency: 'USD' }]);
+
+  const ves = buildHistoryMatch(userId, { currency: 'VES' });
+  assert.equal(ves.$or.length, 3);
+
+  assert.throws(() => buildHistoryMatch(userId, { currency: 'XYZ' }), /moneda/i);
+});
+
+test('toCsv agrega BOM, cabecera, moneda y escapa fórmulas', () => {
   const csv = toCsv([
     {
       createdAt: new Date('2026-12-14T12:00:00.000Z'),
       typeOperation: 'Income',
       nameMovement: '=SUM(A1)',
       money: 12.5,
+      currency: 'USD',
     },
   ]);
 
-  assert.ok(csv.startsWith('\uFEFFFecha,Tipo,Descripción,Monto'));
+  assert.ok(csv.startsWith('\uFEFFFecha,Tipo,Descripción,Moneda,Monto'));
   assert.ok(csv.includes(`"'=SUM(A1)"`));
   assert.ok(csv.includes('"12.50"'));
   assert.ok(csv.includes('"Ingreso"'));
+  assert.ok(csv.includes('"USD"'));
 });

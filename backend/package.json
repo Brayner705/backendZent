@@ -8,6 +8,7 @@
     "dev": "node --watch main.js",
     "test": "node --test",
     "migrate:indexes": "node scripts/migrate-indexes.js",
+    "migrate:currency": "node scripts/migrate-currency.js",
     "tasks:daily": "node scripts/run-daily.js",
     "audit:loans": "node scripts/audit-loans.js"
   },

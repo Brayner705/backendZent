@@ -30,6 +30,14 @@ const spentSchema = new mongoose.Schema({
     required: true,
     default: 0,
   },
+  weeklySpent: {
+    VES: { type: [Number], default: () => [0, 0, 0, 0, 0] },
+    USD: { type: [Number], default: () => [0, 0, 0, 0, 0] },
+    PEN: { type: [Number], default: () => [0, 0, 0, 0, 0] },
+  },
+  currencyVersion: {
+    type: Number,
+  },
 });
 
 export const Spent = mongoose.model('Spent', spentSchema);

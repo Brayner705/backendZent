@@ -39,6 +39,7 @@ export const archiveOldHistories = async ({ days = 7 } = {}) => {
       nameMovement: history.nameMovement,
       typeOperation: history.typeOperation,
       money: history.money,
+      currency: history.currency || 'VES',
       createdAt: history.createdAt,
       archivedAt,
     }));

@@ -27,11 +27,11 @@ router.post('/user/record', async (req, res) => {
   }
 
   try {
-    const newUser = new User({ username: normalizedUsername, password });
+    const newUser = new User({ username: normalizedUsername, password, currencyVersion: 1 });
     const userSave = await newUser.save();
 
     // Cada usuario necesita su documento de gastos.
-    await Spent.create({ user_id: userSave._id });
+    await Spent.create({ user_id: userSave._id, currencyVersion: 1 });
 
     return res.status(201).json({
       message: 'User registered successfully',

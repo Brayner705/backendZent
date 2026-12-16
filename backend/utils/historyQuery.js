@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { History } from '../models/history.js';
 import { HistoryArchive } from '../models/historyArchive.js';
 import { HttpError } from './httpError.js';
+import { normalizeCurrency } from './currency.js';
 
 export const MAX_PAGE_SIZE = 100;
 export const MAX_EXPORT_ROWS = 5000;
@@ -48,6 +49,17 @@ export const buildHistoryMatch = (userId, query = {}) => {
     match.nameMovement = { $regex: escapeRegex(search), $options: 'i' };
   }
 
+  const currencyRaw = typeof query.currency === 'string' ? query.currency.trim() : '';
+  if (currencyRaw) {
+    const currency = normalizeCurrency(currencyRaw, null);
+    if (!currency) throw new HttpError(400, 'Moneda no válida');
+
+    match.$or =
+      currency === 'VES'
+        ? [{ currency: 'VES' }, { currency: { $exists: false } }, { currency: null }]
+        : [{ currency }];
+  }
+
   if (query.from) {
     const from = parseDateDay(query.from);
     if (!from) throw new HttpError(400, 'La fecha "desde" no es válida');
@@ -80,6 +92,7 @@ const projectFields = {
     nameMovement: 1,
     typeOperation: 1,
     money: 1,
+    currency: { $ifNull: ['$currency', 'VES'] },
     createdAt: 1,
   },
 };
@@ -137,12 +150,13 @@ const csvCell = (value) => {
 const typeLabel = (type) => (type === 'Income' ? 'Ingreso' : 'Gasto');
 
 export const toCsv = (rows) => {
-  const header = ['Fecha', 'Tipo', 'Descripción', 'Monto'];
+  const header = ['Fecha', 'Tipo', 'Descripción', 'Moneda', 'Monto'];
   const lines = rows.map((row) =>
     [
       csvCell(row.createdAt instanceof Date ? row.createdAt.toISOString() : row.createdAt),
       csvCell(typeLabel(row.typeOperation)),
       csvCell(row.nameMovement),
+      csvCell(row.currency || 'VES'),
       csvCell(Number(row.money).toFixed(2)),
     ].join(','),
   );

@@ -1,9 +1,9 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import { Loans } from '../models/loans.js';
 import { User } from '../models/user.js';
 import { saveWeekIncome } from './incomeRoutes.js';
 import { History } from '../models/history.js';
-import { getBcvRate } from '../services/exchangeRate.js';
 import {
   addAmount,
   isPositiveAmount,
@@ -14,6 +14,7 @@ import {
 } from '../utils/money.js';
 import { HttpError } from '../utils/httpError.js';
 import { sessionOptions, withSession, withTransaction } from '../utils/transactions.js';
+import { ensureUserCurrency, parseCurrency } from '../utils/currency.js';
 
 const router = express.Router();
 
@@ -67,6 +68,16 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ message: 'La categoría es requerida' });
   }
 
+  let currency;
+  try {
+    currency = parseCurrency(req.body.currency);
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    throw error;
+  }
+
   const normalizedName = nameLoand.trim();
 
   try {
@@ -84,6 +95,7 @@ router.post('/', async (req, res) => {
       nameLoand: normalizedName,
       totalLoanded: amount,
       typeLoand: typeLoand.trim(),
+      currency,
     });
 
     await newLoand.save();
@@ -135,7 +147,7 @@ router.put('/', async (req, res) => {
     await loan.save();
 
     return res.status(200).json({
-      Message: 'El préstamo se actualizó correctamente',
+      message: 'El préstamo se actualizó correctamente',
       loan,
     });
   } catch (error) {
@@ -144,10 +156,10 @@ router.put('/', async (req, res) => {
   }
 });
 
-// Register a loan payment received (abono): suma al saldo del usuario
+// Register a loan payment received (abono): suma al saldo en la moneda del préstamo
 router.put('/payment', async (req, res) => {
   const userId = req.userId;
-  const { nameLoand, amountLoand, currentCoin } = req.body;
+  const { nameLoand, amountLoand } = req.body;
 
   const amount = parseAmount(amountLoand);
 
@@ -157,19 +169,6 @@ router.put('/payment', async (req, res) => {
 
   if (!isPositiveAmount(amount)) {
     return res.status(400).json({ message: 'El monto debe ser mayor a 0' });
-  }
-
-  let rate = null;
-
-  if (currentCoin === 'Bs') {
-    try {
-      rate = await getBcvRate();
-    } catch {
-      return res.status(503).json({
-        message: 'No se pudo obtener la tasa de cambio. Inténtalo más tarde.',
-        status: 'error',
-      });
-    }
   }
 
   try {
@@ -189,17 +188,20 @@ router.put('/payment', async (req, res) => {
         });
       }
 
-      const credit = currentCoin === 'Bs' ? round2(amount * rate) : amount;
+      ensureUserCurrency(userFind);
 
-      userFind.totalMoney = addAmount(userFind.totalMoney, credit);
-      saveWeekIncome(userFind, credit);
+      const currency = loan.currency || 'VES';
+
+      userFind.balances[currency] = addAmount(userFind.balances[currency], amount);
+      saveWeekIncome(userFind, amount, currency);
       await userFind.save(sessionOptions(session));
 
       const history = new History({
         user_id: userId,
         nameMovement: 'Pago préstamo',
         typeOperation: 'Income',
-        money: credit,
+        money: amount,
+        currency,
       });
       await history.save(sessionOptions(session));
 
@@ -225,6 +227,113 @@ router.put('/payment', async (req, res) => {
     }
 
     console.log('Ha ocurrido un error al agregar préstamo: ', error);
+    return res.status(500).json({ message: 'Ocurrio un error en el servidor' });
+  }
+});
+
+// Editar un préstamo (nombre, monto original, categoría y moneda)
+router.put('/:id', async (req, res) => {
+  const userId = req.userId;
+  const { id } = req.params;
+  const { nameLoand, amountLoand, typeLoand } = req.body;
+
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ message: 'Identificador de préstamo inválido' });
+  }
+
+  const amount = parseAmount(amountLoand);
+
+  if (typeof nameLoand !== 'string' || !nameLoand.trim()) {
+    return res.status(400).json({ message: 'El nombre del préstamo es requerido' });
+  }
+
+  if (!isPositiveAmount(amount)) {
+    return res.status(400).json({ message: 'El monto debe ser mayor a 0' });
+  }
+
+  if (typeof typeLoand !== 'string' || !typeLoand.trim()) {
+    return res.status(400).json({ message: 'La categoría es requerida' });
+  }
+
+  let currency;
+  try {
+    currency = parseCurrency(req.body.currency);
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return res.status(error.status).json({ message: error.message });
+    }
+    throw error;
+  }
+
+  const normalizedName = nameLoand.trim();
+
+  try {
+    const loan = await Loans.findOne({ _id: id, user_id: userId });
+
+    if (!loan) return res.status(404).json({ message: 'Préstamo no encontrado' });
+
+    const paid = round2(Number(loan.totalPaid) || 0);
+
+    if (paid > 0 && currency !== loan.currency) {
+      return res.status(400).json({
+        message: 'No puedes cambiar la moneda de un préstamo con abonos registrados',
+      });
+    }
+
+    if (paid > amount) {
+      return res.status(400).json({
+        message: 'Los abonos registrados superan el nuevo monto del préstamo',
+      });
+    }
+
+    const duplicate = await Loans.exists({
+      user_id: userId,
+      nameLoand: normalizedName,
+      _id: { $ne: id },
+    });
+
+    if (duplicate) {
+      return res.status(409).json({
+        message: 'Ya existe un préstamo con ese nombre para este usuario',
+      });
+    }
+
+    loan.nameLoand = normalizedName;
+    loan.totalLoanded = amount;
+    loan.typeLoand = typeLoand.trim();
+    loan.currency = currency;
+    loan.percentage = percentage(paid, amount);
+
+    await loan.save();
+
+    const allLoans = await Loans.find({ user_id: userId }).sort({ createAt: -1 });
+
+    return res.status(200).json({ message: 'Préstamo actualizado', currentLoans: allLoans, loan });
+  } catch (error) {
+    console.log('Ha ocurrido un error al editar préstamo: ', error);
+    return res.status(500).json({ message: 'Ocurrio un error en el servidor' });
+  }
+});
+
+// Eliminar un préstamo
+router.delete('/:id', async (req, res) => {
+  const userId = req.userId;
+  const { id } = req.params;
+
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ message: 'Identificador de préstamo inválido' });
+  }
+
+  try {
+    const deleted = await Loans.findOneAndDelete({ _id: id, user_id: userId });
+
+    if (!deleted) return res.status(404).json({ message: 'Préstamo no encontrado' });
+
+    const allLoans = await Loans.find({ user_id: userId }).sort({ createAt: -1 });
+
+    return res.status(200).json({ message: 'Préstamo eliminado', currentLoans: allLoans });
+  } catch (error) {
+    console.log('Ha ocurrido un error al eliminar préstamo: ', error);
     return res.status(500).json({ message: 'Ocurrio un error en el servidor' });
   }
 });

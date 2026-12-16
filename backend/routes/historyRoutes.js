@@ -2,6 +2,7 @@ import express from 'express';
 import { History } from '../models/history.js';
 import { isPositiveAmount, parseAmount } from '../utils/money.js';
 import { HttpError } from '../utils/httpError.js';
+import { parseCurrency } from '../utils/currency.js';
 import { getHistoryForExport, getHistoryPage, toCsv } from '../utils/historyQuery.js';
 
 const router = express.Router();
@@ -27,11 +28,14 @@ router.post('/user', async (req, res) => {
       return res.status(400).json({ error: 'El monto debe ser mayor a 0', status: 'false' });
     }
 
+    const currency = parseCurrency(req.body.currency);
+
     const history = new History({
       user_id: req.userId,
       nameMovement: nameMovement.trim(),
       typeOperation: typeOperation.trim(),
       money: amount,
+      currency,
     });
     const historySave = await history.save();
 
@@ -39,6 +43,9 @@ router.post('/user', async (req, res) => {
       .status(201)
       .json({ message: 'History recorded successfully', status: 'true', history: historySave });
   } catch (error) {
+    if (error instanceof HttpError) {
+      return res.status(error.status).json({ error: error.message, status: 'false' });
+    }
     console.error('Error saving history:', error);
     return res.status(500).json({ error: 'Error saving history', status: 'false' });
   }

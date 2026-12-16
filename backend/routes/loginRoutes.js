@@ -4,6 +4,7 @@ import { requireAuth } from '../auth.js';
 import { User } from '../models/user.js';
 import { History } from '../models/history.js';
 import { Goals } from '../models/goal.js';
+import { ensureUserCurrency, normalizeBalances } from '../utils/currency.js';
 
 const router = express.Router();
 
@@ -60,7 +61,7 @@ router.get('/dashboard', requireAuth, async (req, res) => {
     const userId = req.userId;
 
     const [user, lastHistory, goal] = await Promise.all([
-      User.findById(userId).select('totalMoney username'),
+      User.findById(userId),
       History.find({ user_id: userId }).sort({ createdAt: -1 }).limit(10),
       Goals.findOne({ user_id: userId }),
     ]);
@@ -69,11 +70,20 @@ router.get('/dashboard', requireAuth, async (req, res) => {
       return res.status(404).json({ error: 'User not found', status: 'false' });
     }
 
+    if (ensureUserCurrency(user)) await user.save();
+
     return res.status(200).json({
-      totalMoney: user.totalMoney,
+      balances: normalizeBalances(user.balances),
       username: user.username,
       lastHistory,
-      goal: goal ?? { nameGoal: '', percentage: 0 },
+      goal: goal ?? {
+        _id: '',
+        nameGoal: '',
+        totalSaved: 0,
+        totalGoal: 0,
+        percentage: 0,
+        currency: 'VES',
+      },
     });
   } catch (error) {
     console.error('Error fetching dashboard data:', error);
