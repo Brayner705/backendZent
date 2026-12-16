@@ -1,0 +1,13 @@
+<div class="app">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+
+  <main class="contentApp" id="main-content" tabindex="-1">
+    <router-outlet />
+  </main>
+
+  @if (isLogginValue()) {
+    <app-nav />
+  }
+
+  <app-toast-container />
+</div>

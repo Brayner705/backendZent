@@ -1,0 +1,40 @@
+# Dependencias
+node_modules/
+
+# Builds y artefactos generados
+/dist/
+/.angular/
+*.pdf
+*.apk
+*.aab
+/backend/reports/
+
+# Android (Capacitor)
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/app/release/
+/android/local.properties
+/android/app/src/main/assets/public/
+/android/app/src/main/assets/capacitor.config.json
+/android/app/src/main/assets/capacitor.plugins.json
+
+# Variables de entorno (nunca subir secretos)
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Cobertura de tests
+/coverage/

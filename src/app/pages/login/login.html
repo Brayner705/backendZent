@@ -1,0 +1,62 @@
+<section class="auth">
+  <div class="auth__card">
+    <div class="auth__brand" aria-hidden="true">
+      <span class="brand__mark">Z</span>
+      <span>Zent</span>
+    </div>
+
+    <h1>Iniciar sesión</h1>
+    <p class="auth__subtitle">Gestiona tus finanzas desde un solo lugar.</p>
+
+    <form [formGroup]="loginUser" (ngSubmit)="login()" novalidate>
+      <label class="field">
+        <span class="field__label">Usuario</span>
+        <div class="input">
+          <i class="fa-regular fa-circle-user" aria-hidden="true"></i>
+          <input
+            id="login-username"
+            type="text"
+            formControlName="username"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            placeholder="tu usuario"
+          />
+        </div>
+      </label>
+      @if (loginUser.get('username')?.invalid && loginUser.get('username')?.touched) {
+        <p class="field__error">El usuario debe tener al menos 4 caracteres.</p>
+      }
+
+      <label class="field">
+        <span class="field__label">Contraseña</span>
+        <div class="input">
+          <i class="fa-solid fa-lock" aria-hidden="true"></i>
+          <input
+            id="login-password"
+            type="password"
+            formControlName="password"
+            autocomplete="current-password"
+            placeholder="••••••••"
+          />
+        </div>
+      </label>
+      @if (loginUser.get('password')?.invalid && loginUser.get('password')?.touched) {
+        <p class="field__error">La contraseña es obligatoria.</p>
+      }
+
+      @if (errorMessage()) {
+        <p class="form-alert" role="alert">{{ errorMessage() }}</p>
+      }
+
+      <button type="submit" class="btn btn--primary" [disabled]="loading">
+        @if (loading) {
+          <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+        }
+        {{ loading ? 'Entrando…' : 'Entrar' }}
+      </button>
+
+      <p class="auth__switch">¿No tienes cuenta? <a routerLink="/record">Regístrate</a></p>
+    </form>
+  </div>
+</section>

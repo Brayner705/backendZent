@@ -1,0 +1,106 @@
+@if (isLoading) {
+  <app-status-load></app-status-load>
+}
+
+<section class="bills">
+  <h1>Gastos</h1>
+
+  @if (!billsDisplay) {
+    <button type="button" class="add-btn" (click)="openBillsForm()">
+      <i class="fa-solid fa-circle-plus" aria-hidden="true"></i>
+      Añadir gasto
+    </button>
+
+    <div class="trend">
+      <h4>Gastos por semana</h4>
+      <apx-chart
+        role="img"
+        aria-label="Gráfica de gastos por semana"
+        [series]="series"
+        [chart]="chart"
+        [colors]="colores"
+        [xaxis]="xaxis"
+        [grid]="grid"
+        [dataLabels]="dataLabels"
+        [plotOptions]="plotOptions"
+      ></apx-chart>
+    </div>
+
+    <div class="lastMovement">
+      <h4>
+        Total gastado:
+        <b class="amount">{{ totalBills() | number: '1.2-2' }} {{ coinSelected }}</b>
+      </h4>
+
+      @if (existBills) {
+        <div class="containerLastMovement">
+          @for (history of historyBills; track $index) {
+            <div class="card">
+              <div class="description">
+                <h4>{{ history.nameMovement }}</h4>
+                <h4>{{ history.createdAt | date: 'd MMMM, y' }}</h4>
+              </div>
+              <div class="bill">
+                <h4>{{ history.money | number: '1.2-2' }} {{ coinSelected }}</h4>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="empty-state">
+          <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+          <h2>Aún no hay movimientos</h2>
+          <p>Registra tu primer gasto para verlo aquí.</p>
+        </div>
+      }
+    </div>
+  } @else {
+    <div
+      class="billsDisplay dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="bills-form-title"
+      tabindex="-1"
+      appModal
+      (appModalClose)="closeBillsForm()"
+    >
+      <button
+        type="button"
+        class="icon-btn modal-close"
+        aria-label="Cerrar formulario de gasto"
+        (click)="closeBillsForm()"
+      >
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+
+      <h3 id="bills-form-title">Nuevo gasto</h3>
+
+      <form [formGroup]="billsForm" (ngSubmit)="saveBills()" novalidate>
+        <label class="field">
+          <span class="field__label">Nombre del gasto</span>
+          <input type="text" formControlName="nameBills" placeholder="Ej. Mercado de la semana" />
+        </label>
+
+        <label class="field">
+          <span class="field__label">Monto</span>
+          <input
+            type="text"
+            formControlName="cashBills"
+            inputmode="decimal"
+            placeholder="0,00"
+            mask="separator.2"
+            thousandSeparator="."
+            decimalMarker=","
+          />
+        </label>
+
+        <button type="submit" class="btn btn--primary" [disabled]="isLoading">
+          @if (isLoading) {
+            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+          }
+          Guardar gasto
+        </button>
+      </form>
+    </div>
+  }
+</section>
