@@ -25,8 +25,31 @@
   overflow-wrap: anywhere;
 }
 
-.headerDashboard .icon-btn {
+.profile-avatar {
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--borderStrong);
+  border-radius: 50%;
+  background-color: rgba(134, 199, 237, 0.08);
+  color: var(--primaryText);
+  font-size: 1rem;
+  font-weight: 700;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+
+.profile-avatar:hover {
+  border-color: var(--primaryText);
+  background-color: rgba(134, 199, 237, 0.16);
+}
+
+.profile-avatar:active {
+  transform: scale(0.95);
 }
 
 .dolarPrice {

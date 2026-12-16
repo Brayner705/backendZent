@@ -3,7 +3,12 @@
 }
 
 <section class="for-charge">
-  <h1>Por cobrar</h1>
+  <h1>Préstamos</h1>
+
+  <nav class="section-tabs" aria-label="Deudas y préstamos">
+    <a routerLink="/debts" routerLinkActive="active" ariaCurrentWhenActive="page">Deudas</a>
+    <a routerLink="/for-charge" routerLinkActive="active" ariaCurrentWhenActive="page">Préstamos</a>
+  </nav>
 
   @switch (displayCharge) {
     @case (1) {

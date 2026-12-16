@@ -1,5 +1,7 @@
 import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, DecimalPipe } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgApexchartsModule } from 'ng-apexcharts';
 import { NgxMaskDirective } from 'ngx-mask';
@@ -34,6 +36,8 @@ export class Income implements OnInit {
   private readonly incomeService = inject(IncomeService);
   private readonly toast = inject(ToastService);
   private readonly cache = inject(CacheService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
 
   isloading = false;
@@ -95,6 +99,17 @@ export class Income implements OnInit {
   constructor() {
     effect(() => {
       this.series = [{ name: 'Ingresos', data: [...this.weeksForSelected()] }];
+    });
+
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      if (params.get('nuevo') !== '1') return;
+
+      this.openIncomeForm();
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: {},
+        replaceUrl: true,
+      });
     });
   }
 

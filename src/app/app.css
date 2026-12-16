@@ -20,8 +20,8 @@
   overscroll-behavior-y: contain;
   padding-left: var(--safe-left);
   padding-right: var(--safe-right);
-  padding-bottom: calc(84px + var(--safe-bottom));
-  scroll-padding-bottom: calc(84px + var(--safe-bottom) + 16px);
+  padding-bottom: calc(92px + var(--safe-bottom));
+  scroll-padding-bottom: calc(92px + var(--safe-bottom) + 16px);
 }
 
 app-nav {
