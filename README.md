@@ -100,7 +100,8 @@ Abre `http://localhost:4200/`.
 - Públicas: `POST /auth/user/record`, `POST /auth/user/login`, `GET /exchange-rate`,
   `GET /health`, `GET /tasks/daily` (protegida por `CRON_SECRET`).
 - Protegidas con `Authorization: Bearer <JWT>`: `/income`, `/spent`, `/debts`, `/loand`,
-  `/goal`, `/history` y `/auth/dashboard`.
+  `/goal`, `/history`, `/profile` y `/auth/dashboard`. `POST /profile/reset` borra los datos
+  financieros del usuario y conserva su cuenta.
 - El backend identifica al usuario por el `sub` del JWT; no se acepta `user_id` desde la URL.
 - Monedas soportadas: `VES` (Bs), `USD` ($) y `PEN` (S/). Cada usuario tiene saldos y totales
   semanales independientes por moneda; deudas, préstamos, metas y movimientos guardan su moneda.

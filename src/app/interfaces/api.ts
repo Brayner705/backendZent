@@ -30,6 +30,16 @@ export interface DashboardResponse {
   goal: Goal;
 }
 
+export interface ProfileResponse {
+  username: string;
+  createdAt?: string;
+}
+
+export interface ResetResponse {
+  message: string;
+  status: string;
+}
+
 export interface HistoryPageResponse {
   items: HistoryEntry[];
   page: number;

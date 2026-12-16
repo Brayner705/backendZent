@@ -176,3 +176,12 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se pued
 - [x] **Deudas, préstamos y metas**: editar y eliminar tarjetas con confirmación accesible; las metas se abren al pulsarlas para agregar ahorro y se eliminó el botón "Agregar ahorro".
 - [x] Historial: filtro por moneda, símbolo por movimiento y columna `Moneda` en la exportación CSV.
 - [x] Validación: backend **30/30 tests** + integración multi-moneda/edición/eliminación/migración OK; frontend `pnpm lint` OK, `pnpm build` OK y **Karma 13/13**.
+
+## ✅ Fase 8 — Perfil, barra flotante y reinicio de la app (hecha y validada)
+
+- [x] **Sección Perfil** (`/profile`): preferencias de moneda, tema de colores, sesión y restablecimiento; se quitó el botón de ajustes del tablero.
+- [x] **Barra inferior flotante y minimalista**: 4 accesos directos (Inicio, Ingresos, Gastos, Más) en una píldora con blur; "Más" abre una hoja accesible con Deudas, Por cobrar, Ahorros, Historial y Perfil.
+- [x] Hoja "Más" con `ModalDirective`: foco atrapado, cierre con Escape, botón de cierre, retorno de foco y estado activo de la sección.
+- [x] Tema centralizado en `ThemeService` y aplicado desde el arranque; el contenido reserva espacio para la barra flotante y los toasts.
+- [x] **Restablecer toda la app**: `POST /profile/reset` borra movimientos, deudas, préstamos, metas, historial y saldos del usuario sin borrar la cuenta; el frontend limpia la caché, restaura tema y moneda por defecto. Confirmación destructiva explícita.
+- [x] Validación: integración local de perfil/reset OK, backend **30/30**, `pnpm lint` OK y `pnpm build` OK.

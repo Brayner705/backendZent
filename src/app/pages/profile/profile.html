@@ -1,0 +1,108 @@
+@if (isLoading()) {
+  <app-status-load></app-status-load>
+}
+
+<section class="profile">
+  <header class="profile__identity">
+    <div class="profile__avatar" aria-hidden="true">{{ initial() }}</div>
+    <div class="profile__copy">
+      <h1>{{ username() || 'Mi perfil' }}</h1>
+      <p>Cuenta personal</p>
+      @if (createdAt()) {
+        <small>Miembro desde {{ createdAt() | date: 'MMM y' }}</small>
+      }
+    </div>
+  </header>
+
+  <section class="profile-card" aria-labelledby="preferences-title">
+    <div class="profile-card__heading">
+      <h2 id="preferences-title">Preferencias</h2>
+      <p>Personaliza cómo se ve y se usa la aplicación.</p>
+    </div>
+
+    <div class="profile-field">
+      <label class="field__label" for="profile-currency">Moneda por defecto</label>
+      <select
+        id="profile-currency"
+        [ngModel]="currency.selected()"
+        (ngModelChange)="selectCurrency($event)"
+      >
+        @for (option of currency.options; track option.code) {
+          <option [ngValue]="option.code">{{ option.name }} ({{ option.symbol }})</option>
+        }
+      </select>
+      <p class="field__hint">
+        Se usa como moneda inicial al registrar ingresos, gastos, deudas, préstamos y metas.
+      </p>
+    </div>
+
+    <div class="profile-colors">
+      <label class="profile-color">
+        <span class="field__label">Color principal</span>
+        <input
+          type="color"
+          name="backgroundColor"
+          [value]="primaryColor"
+          (input)="changeColorBackground($event)"
+        />
+      </label>
+
+      <label class="profile-color">
+        <span class="field__label">Color de texto</span>
+        <input
+          type="color"
+          name="primaryText"
+          [value]="secundaryColor"
+          (input)="changeColorTitle($event)"
+        />
+      </label>
+    </div>
+
+    <button type="button" class="btn btn--primary" (click)="saveSettings()">
+      <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+      Guardar preferencias
+    </button>
+  </section>
+
+  <section class="profile-card" aria-labelledby="session-title">
+    <div class="profile-card__heading">
+      <h2 id="session-title">Sesión</h2>
+      <p>Cierra tu sesión en este dispositivo.</p>
+    </div>
+
+    <button type="button" class="btn btn--ghost" (click)="logout()">
+      <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+      Cerrar sesión
+    </button>
+  </section>
+
+  <section class="profile-card profile-card--danger" aria-labelledby="reset-title">
+    <div class="profile-card__heading">
+      <h2 id="reset-title">Restablecer aplicación</h2>
+      <p>
+        Borra todos tus movimientos, deudas, préstamos, metas, saldos e historial, y restaura el
+        tema y la moneda por defecto. Tu cuenta se conservará.
+      </p>
+    </div>
+
+    <button type="button" class="btn profile-reset" [disabled]="isResetting()" (click)="askReset()">
+      @if (isResetting()) {
+        <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+      } @else {
+        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+      }
+      Restablecer toda la app
+    </button>
+  </section>
+</section>
+
+@if (confirmReset()) {
+  <app-confirm-dialog
+    title="¿Restablecer toda la aplicación?"
+    message="Se borrarán permanentemente todos tus ingresos, gastos, deudas, préstamos, metas, saldos e historial. También se restaurarán el tema y la moneda por defecto. Esta acción no se puede deshacer."
+    confirmLabel="Sí, restablecer"
+    cancelLabel="Cancelar"
+    (confirmed)="resetApp()"
+    (cancelled)="cancelReset()"
+  ></app-confirm-dialog>
+}
