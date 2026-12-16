@@ -1,6 +1,7 @@
 import express from 'express';
 import mongoose from 'mongoose';
 import { Goals } from '../models/goal.js';
+import { User } from '../models/user.js';
 import { HttpError } from '../utils/httpError.js';
 import {
   addAmount,
@@ -10,11 +11,28 @@ import {
   round2,
   subtractAmount,
 } from '../utils/money.js';
-import { parseCurrency } from '../utils/currency.js';
+import { ensureUserCurrency, parseCurrency } from '../utils/currency.js';
+import { ensureBalanceSettings } from '../utils/balanceSettings.js';
+import { sessionOptions, withSession, withTransaction } from '../utils/transactions.js';
 
 const router = express.Router();
 
 const listGoals = (userId) => Goals.find({ user_id: userId });
+
+const applySavingsToBalance = async (userId, amount, currency, session = null) => {
+  const user = await withSession(User.findById(userId), session);
+
+  if (!user) throw new HttpError(404, 'Usuario no encontrado');
+
+  ensureUserCurrency(user);
+  ensureBalanceSettings(user);
+
+  if (user.balanceSettings.savings) {
+    user.balances[currency] = subtractAmount(user.balances[currency], amount);
+  }
+
+  await user.save(sessionOptions(session));
+};
 
 // Create a goal
 router.post('/', async (req, res) => {
@@ -105,6 +123,8 @@ router.put('/', async (req, res) => {
       });
     }
 
+    await applySavingsToBalance(userId, amount, goal.currency || 'VES');
+
     goal.totalSaved = addAmount(goal.totalSaved, amount);
     goal.percentage = percentage(goal.totalSaved, goal.totalGoal);
     await goal.save();
@@ -114,6 +134,10 @@ router.put('/', async (req, res) => {
       goals: await listGoals(userId),
     });
   } catch (error) {
+    if (error instanceof HttpError) {
+      return res.status(error.status).json({ message: error.message });
+    }
+
     console.error('Ha ocurrido un error: ', error);
     return res.status(500).json({ message: 'Ha ocurrido un error en el servidor' });
   }
@@ -134,29 +158,44 @@ router.post('/:id/save', async (req, res) => {
   }
 
   try {
-    const goal = await Goals.findOne({ _id: id, user_id: userId });
+    let updatedGoal;
 
-    if (!goal) return res.status(404).json({ message: 'No se encontro la meta' });
+    await withTransaction(async (session) => {
+      const goal = await withSession(Goals.findOne({ _id: id, user_id: userId }), session);
 
-    const restGoal = subtractAmount(subtractAmount(goal.totalGoal, goal.totalSaved), amount);
-    if (restGoal < 0) {
-      return res.status(401).json({
-        message: 'El monto supera lo que falta para cumplir la meta',
-        goals: await listGoals(userId),
-        iscomplete: false,
-      });
-    }
+      if (!goal) throw new HttpError(404, 'No se encontro la meta');
 
-    goal.totalSaved = addAmount(goal.totalSaved, amount);
-    goal.percentage = percentage(goal.totalSaved, goal.totalGoal);
-    await goal.save();
+      const restGoal = subtractAmount(subtractAmount(goal.totalGoal, goal.totalSaved), amount);
+      if (restGoal < 0) {
+        throw new HttpError(401, 'El monto supera lo que falta para cumplir la meta');
+      }
+
+      await applySavingsToBalance(userId, amount, goal.currency || 'VES', session);
+
+      goal.totalSaved = addAmount(goal.totalSaved, amount);
+      goal.percentage = percentage(goal.totalSaved, goal.totalGoal);
+      await goal.save(sessionOptions(session));
+      updatedGoal = goal;
+    });
 
     return res.status(200).json({
       message: 'Ahorro registrado',
       goals: await listGoals(userId),
-      goal,
+      goal: updatedGoal,
     });
   } catch (error) {
+    if (error instanceof HttpError) {
+      if (error.status === 401) {
+        return res.status(401).json({
+          message: error.message,
+          goals: await listGoals(userId),
+          iscomplete: false,
+        });
+      }
+
+      return res.status(error.status).json({ message: error.message });
+    }
+
     console.error('Ha ocurrido un error al guardar el ahorro: ', error);
     return res.status(500).json({ message: 'Ha ocurrido un error en el servidor' });
   }

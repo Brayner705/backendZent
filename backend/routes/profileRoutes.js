@@ -9,25 +9,75 @@ import { HistoryArchive } from '../models/historyArchive.js';
 import { HttpError } from '../utils/httpError.js';
 import { sessionOptions, withSession, withTransaction } from '../utils/transactions.js';
 import { emptyBalances, emptyWeekMap } from '../utils/currency.js';
+import { ensureBalanceSettings, normalizeBalanceSettings } from '../utils/balanceSettings.js';
 
 const router = express.Router();
 
 // Datos básicos del perfil
 router.get('/', async (req, res) => {
   try {
-    const user = await User.findById(req.userId).select('username createdAt');
+    const user = await User.findById(req.userId).select('username createdAt balanceSettings');
 
     if (!user) {
       return res.status(404).json({ error: 'Usuario no encontrado', status: 'false' });
     }
 
+    if (ensureBalanceSettings(user)) await user.save();
+
     return res.status(200).json({
       username: user.username,
       createdAt: user.createdAt,
+      balanceSettings: normalizeBalanceSettings(user.balanceSettings),
     });
   } catch (error) {
     console.error('Error fetching profile:', error);
     return res.status(500).json({ error: 'Error fetching profile', status: 'false' });
+  }
+});
+
+// Activa o desactiva si deudas, préstamos y ahorros afectan al saldo
+router.put('/balance-settings', async (req, res) => {
+  const body = req.body ?? {};
+  const keys = ['debts', 'loans', 'savings'];
+  const provided = keys.filter((key) => body[key] !== undefined);
+
+  if (provided.length === 0) {
+    return res
+      .status(400)
+      .json({ error: 'Debes indicar al menos una preferencia de saldo', status: 'false' });
+  }
+
+  for (const key of provided) {
+    if (typeof body[key] !== 'boolean') {
+      return res
+        .status(400)
+        .json({ error: `La preferencia "${key}" debe ser verdadera o falsa`, status: 'false' });
+    }
+  }
+
+  try {
+    const user = await User.findById(req.userId);
+
+    if (!user) {
+      return res.status(404).json({ error: 'Usuario no encontrado', status: 'false' });
+    }
+
+    const next = normalizeBalanceSettings(user.balanceSettings);
+    for (const key of keys) {
+      if (typeof body[key] === 'boolean') next[key] = body[key];
+    }
+
+    user.balanceSettings = next;
+    user.markModified('balanceSettings');
+    await user.save();
+
+    return res.status(200).json({
+      message: 'Preferencias de saldo actualizadas',
+      balanceSettings: next,
+    });
+  } catch (error) {
+    console.error('Error updating balance settings:', error);
+    return res.status(500).json({ error: 'Error updating balance settings', status: 'false' });
   }
 });
 
@@ -62,8 +112,10 @@ router.post('/reset', async (req, res) => {
       user.totalMoneySpent = 0;
       user.totalMoneyDebt = 0;
       user.currencyVersion = 1;
+      user.balanceSettings = normalizeBalanceSettings(null);
       user.markModified('balances');
       user.markModified('weeklyIncome');
+      user.markModified('balanceSettings');
 
       await user.save(sessionOptions(session));
     });

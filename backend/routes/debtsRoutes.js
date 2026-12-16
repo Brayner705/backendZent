@@ -21,6 +21,7 @@ import {
   parseCurrency,
   primaryCurrency,
 } from '../utils/currency.js';
+import { ensureBalanceSettings } from '../utils/balanceSettings.js';
 
 const router = express.Router();
 
@@ -118,9 +119,10 @@ router.put('/', async (req, res) => {
       }
 
       ensureUserCurrency(user);
+      ensureBalanceSettings(user);
       ensureSpentCurrency(spent, primaryCurrency(user));
 
-      const remaining = round2(debt.totalDebt - debt.totalPaid);
+      const remaining = round2(debt.totalDebt);
       if (amount > remaining) {
         throw new HttpError(401, 'El monto ingresado excede el monto de la deuda', {
           status: 'error',
@@ -130,7 +132,10 @@ router.put('/', async (req, res) => {
 
       const currency = debt.currency || 'VES';
 
-      user.balances[currency] = subtractAmount(user.balances[currency], amount);
+      if (user.balanceSettings.debts) {
+        user.balances[currency] = subtractAmount(user.balances[currency], amount);
+      }
+
       await user.save(sessionOptions(session));
 
       await saveWeekSpent(spent, amount, currency, session);

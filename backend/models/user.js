@@ -39,6 +39,11 @@ const userSchema = new mongoose.Schema({
   currencyVersion: {
     type: Number,
   },
+  balanceSettings: {
+    debts: { type: Boolean, default: true },
+    loans: { type: Boolean, default: true },
+    savings: { type: Boolean, default: false },
+  },
   totalMoneySaving: {
     type: Number,
     default: 0,

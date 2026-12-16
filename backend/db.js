@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
+import { dropLegacyGlobalIndexes } from './utils/indexes.js';
 
 /**
  * Conexión a MongoDB con reintentos y backoff lineal.
@@ -19,6 +20,8 @@ export const connectDB = async ({ attempts = 5, delayMs = 2000 } = {}) => {
       });
 
       console.log(`MongoDB conectado: ${connection.connection.host}/${connection.connection.name}`);
+
+      await dropLegacyGlobalIndexes();
 
       return connection;
     } catch (error) {
