@@ -1,40 +1,29 @@
-import express from 'express';
-import cors from 'cors';
+import 'dotenv/config';
+import app from './app.js';
 import { connectDB } from './db.js';
-import incomeRoutes from './routes/incomeRoutes.js';
-import loginRoutes from './routes/loginRoutes.js';
-import registerRouter from './routes/registerRoutes.js';
-import historyRoutes from './routes/historyRoutes.js';
-import spentRoutes from './routes/spentRoutes.js';
-import debtsRoutes from './routes/debtsRoutes.js';
-import loandRouter from './routes/loandRoutes.js'; './routes/loandRoutes.js'
-import goalRouter from './routes/goalRouter.js'
-// import {resetMonthValues} from './jobs/resetMonth.js';
-import { updateInterest } from './jobs/updateInterestDebt.js';
-import router from './routes/loandRoutes.js';
 
 const PORT = process.env.PORT || 3000;
 
-const app = express();
-app.use(cors());
-app.use(express.json());
+if (!process.env.JWT_SECRET) {
+  throw new Error('JWT_SECRET no está definido en las variables de entorno');
+}
 
-connectDB();
+try {
+  // En serverless la instancia puede reciclarse: menos reintentos para no
+  // agotar el tiempo de la función.
+  await connectDB({ attempts: process.env.VERCEL ? 2 : 5 });
+} catch (error) {
+  console.error('No se pudo conectar a MongoDB:', error.message);
 
-// resetMonthValues.start()
-// updateInterest.start() // Iniciar el cron job para actualizar intereses
+  if (!process.env.VERCEL) {
+    process.exit(1);
+  }
+}
 
-app.use('/auth', registerRouter);
-app.use('/auth', loginRoutes); 
-app.use('/income', incomeRoutes);
-app.use('/spent', spentRoutes);
-app.use('/history', historyRoutes);
-app.use('/debts', debtsRoutes);
-app.use('/loand', loandRouter)
-app.use('/goal', goalRouter)
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`Server is running on port ${PORT}`);
+  });
+}
 
-app.listen(PORT);
-
-// export default app
-
-console.log(`Server is running on port ${PORT}`);
+export default app;

@@ -1,21 +1,35 @@
-import mongoose from "mongoose";
-import dotenv from "dotenv";
+import 'dotenv/config';
+import mongoose from 'mongoose';
 
-dotenv.config();
+/**
+ * Conexión a MongoDB con reintentos y backoff lineal.
+ * No termina el proceso: quien llama decide qué hacer si falla.
+ */
+export const connectDB = async ({ attempts = 5, delayMs = 2000 } = {}) => {
+  const uri = process.env.MONGO_URL;
 
-export const connectDB = async () => {
-    try{
-        const conn = await mongoose.connect(process.env.MONGO_URL)
+  if (!uri) throw new Error('MONGO_URL no está definida en las variables de entorno');
 
-        console.log(`MongoDB is connected: ${conn.connection.host}`);
+  let lastError;
 
-        console.log("MongoDB connected successfully");
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const connection = await mongoose.connect(uri, {
+        serverSelectionTimeoutMS: 10000,
+      });
+
+      console.log(`MongoDB conectado: ${connection.connection.host}/${connection.connection.name}`);
+
+      return connection;
     } catch (error) {
-        if(error.code == "ETIMEOUT"){
-            console.error("Se ha tardado mucho en hacer la conexion, por favor verifica tu conexion a internet.")
-        }
-        console.error("MongoDB connection failed:", error);
-        process.exit(1);
-    }
-}
+      lastError = error;
+      console.error(`MongoDB intento ${attempt}/${attempts} falló: ${error.message}`);
 
+      if (attempt < attempts) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs * attempt));
+      }
+    }
+  }
+
+  throw lastError;
+};

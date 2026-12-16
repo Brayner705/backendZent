@@ -11,5 +11,11 @@
       "src": "/(.*)",
       "dest": "main.js"
     }
+  ],
+  "crons": [
+    {
+      "path": "/tasks/daily",
+      "schedule": "0 5 * * *"
+    }
   ]
 }

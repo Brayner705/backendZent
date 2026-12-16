@@ -2,9 +2,14 @@
   "name": "backend",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "main.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node main.js",
+    "dev": "node --watch main.js",
+    "test": "node --test",
+    "migrate:indexes": "node scripts/migrate-indexes.js",
+    "tasks:daily": "node scripts/run-daily.js",
+    "audit:loans": "node scripts/audit-loans.js"
   },
   "keywords": [],
   "author": "",
@@ -13,14 +18,12 @@
   "dependencies": {
     "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
-    "date-fns": "^4.1.0",
     "dotenv": "^17.2.3",
     "express": "^5.2.1",
-    "handlebars": "^4.7.9",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.1.1",
-    "node-cron": "^4.2.1",
-    "puppeteer": "^25.1.0",
     "tslib": "^2.8.1"
   }
 }

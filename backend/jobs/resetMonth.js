@@ -1,21 +1,31 @@
-import cron from 'node-cron';
-import {User} from '../models/user.js';
+import { User } from '../models/user.js';
+import { Spent } from '../models/spent.js';
 
-// Reset monthly income at the start of the month
-export const resetMonthValues = cron.schedule('0 0 1 * *', async()=> {
-        try {
-            await User.updateMany({}, { $set: {
-                totalWeek1: 0,
-                totalWeek2: 0,
-                totalWeek3: 0,
-                totalWeek4: 0,
-                totalWeek5: 0
-            }})
+/**
+ * Reinicia los acumulados semanales al empezar el mes.
+ * No toca el saldo (`totalMoney`), solo los contadores del período.
+ */
+export const resetMonthValues = async () => {
+  const weeks = {
+    totalWeek1: 0,
+    totalWeek2: 0,
+    totalWeek3: 0,
+    totalWeek4: 0,
+    totalWeek5: 0,
+  };
 
-            // Enviar al Frontend que se han reseteado los valores del mes
-            console.log("Month values reset successfully for all users.");
-            
-        }catch (error) {
-            console.log("Hubo un error: ", error)
-        }
-})
+  const spentWeeks = {
+    totalWeek1Spent: 0,
+    totalWeek2Spent: 0,
+    totalWeek3Spent: 0,
+    totalWeek4Spent: 0,
+    totalWeek5Spent: 0,
+  };
+
+  const [users, spents] = await Promise.all([
+    User.updateMany({}, { $set: weeks }),
+    Spent.updateMany({}, { $set: spentWeeks }),
+  ]);
+
+  return { users: users.modifiedCount, spents: spents.modifiedCount };
+};
