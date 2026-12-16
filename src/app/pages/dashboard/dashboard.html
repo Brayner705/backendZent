@@ -5,6 +5,14 @@
 <section class="dashboard">
   <div class="headerDashboard">
     <h1>Hola, {{ username }}</h1>
+    <a
+      class="profile-avatar"
+      routerLink="/profile"
+      [attr.aria-label]="'Abrir perfil de ' + (username || 'usuario')"
+      title="Perfil"
+    >
+      {{ initial }}
+    </a>
   </div>
 
   <div class="dolarPrice">

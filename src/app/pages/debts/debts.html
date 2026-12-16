@@ -5,6 +5,11 @@
 <section class="debts">
   <h1>Deudas</h1>
 
+  <nav class="section-tabs" aria-label="Deudas y préstamos">
+    <a routerLink="/debts" routerLinkActive="active" ariaCurrentWhenActive="page">Deudas</a>
+    <a routerLink="/for-charge" routerLinkActive="active" ariaCurrentWhenActive="page">Préstamos</a>
+  </nav>
+
   @switch (displayDebts) {
     @case (1) {
       <button type="button" class="add-btn" (click)="openDebtsForm()">

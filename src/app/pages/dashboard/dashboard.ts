@@ -46,6 +46,11 @@ export class Dashboard implements OnInit {
     return entries.length ? entries : [{ code: this.currency.selected(), value: 0 }];
   });
 
+  get initial(): string {
+    const name = this.username.trim();
+    return name ? name.charAt(0).toUpperCase() : 'Z';
+  }
+
   private applyDashboard(data: DashboardResponse) {
     this.balances.set(
       data.balances ?? {

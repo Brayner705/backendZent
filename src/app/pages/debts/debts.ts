@@ -1,5 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgxMaskDirective } from 'ngx-mask';
 import { DebtService } from '../../services/debt';
@@ -22,6 +23,8 @@ import type { CurrencyCode } from '../../interfaces/currency';
   selector: 'app-debts',
   imports: [
     ReactiveFormsModule,
+    RouterLink,
+    RouterLinkActive,
     StatusLoad,
     NgxMaskDirective,
     DecimalPipe,

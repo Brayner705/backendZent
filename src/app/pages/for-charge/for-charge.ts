@@ -1,5 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgApexchartsModule } from 'ng-apexcharts';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { LoanService } from '../../services/loan';
@@ -19,6 +20,8 @@ import type { CurrencyCode } from '../../interfaces/currency';
   imports: [
     NgApexchartsModule,
     ReactiveFormsModule,
+    RouterLink,
+    RouterLinkActive,
     StatusLoad,
     NgxMaskDirective,
     DecimalPipe,

@@ -2,8 +2,6 @@ import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { ModalDirective } from '../../directives/accessible-modal';
 
-const MORE_ROUTES = ['/debts', '/for-charge', '/goal', '/history', '/profile'];
-
 @Component({
   selector: 'app-nav',
   imports: [RouterLink, RouterLinkActive, ModalDirective],
@@ -13,18 +11,18 @@ const MORE_ROUTES = ['/debts', '/for-charge', '/goal', '/history', '/profile'];
 export class Nav {
   private readonly router = inject(Router);
 
-  readonly sheetOpen = signal(false);
+  readonly registerOpen = signal(false);
 
-  toggleSheet() {
-    this.sheetOpen.update((open) => !open);
+  toggleRegister() {
+    this.registerOpen.update((open) => !open);
   }
 
-  closeSheet() {
-    this.sheetOpen.set(false);
+  closeRegister() {
+    this.registerOpen.set(false);
   }
 
-  isMoreSection(): boolean {
+  isDebtSection(): boolean {
     const url = this.router.url.split('?')[0].split('#')[0];
-    return MORE_ROUTES.some((path) => url === path || url.startsWith(`${path}/`));
+    return url === '/debts' || url.startsWith('/debts/') || url === '/for-charge';
   }
 }
