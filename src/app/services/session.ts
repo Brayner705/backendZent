@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { environment } from '../../environments/environment';
 import type { DashboardResponse, LoginResponse, RegisterResponse } from '../interfaces/api';
-import { resetCurrentBalance } from './balance';
+import { CacheService } from './cache';
 
 /** Estado de sesión compartido por toda la app (token presente en localStorage). */
 export const isAuthenticated = signal<boolean>(!!localStorage.getItem('token'));
@@ -12,6 +12,7 @@ export const isAuthenticated = signal<boolean>(!!localStorage.getItem('token'));
 })
 export class SessionService {
   private readonly http = inject(HttpClient);
+  private readonly cache = inject(CacheService);
 
   private readonly loginUrl = `${environment.apiUrl}auth/user/login`;
   private readonly registerUrl = `${environment.apiUrl}auth/user/record`;
@@ -32,6 +33,7 @@ export class SessionService {
   }
 
   saveSession(userId: string, token: string) {
+    this.cache.clearAll();
     localStorage.setItem('user_id', userId);
     localStorage.setItem('token', token);
 
@@ -42,7 +44,7 @@ export class SessionService {
     localStorage.removeItem('token');
     localStorage.removeItem('user_id');
 
-    resetCurrentBalance();
+    this.cache.clearAll();
     isAuthenticated.set(false);
   }
 

@@ -16,23 +16,51 @@
         <h4>Deudas activas</h4>
 
         @for (debt of allDebts; track debt._id) {
-          <button
-            type="button"
-            class="mainDebts"
-            [attr.aria-label]="'Deuda ' + debt.nameDebts + ', ' + debt.percentagePaid + '% pagada'"
-            (click)="openDebts(debt._id)"
-          >
-            <span class="mainDebts__title">{{ debt.nameDebts }}</span>
-            <span class="mainDebts__meta">
-              {{ debt.percentagePaid }}% pagado · {{ debt.totalPaid | number: '1.2-2' }} de
-              {{ debt.saveDebtTotal | number: '1.2-2' }}
-            </span>
-            <span class="containerBar" aria-hidden="true">
-              <span class="fillBar" [style.width.%]="debt.percentagePaid">
-                {{ debt.percentagePaid }}%
+          <div class="entry-card">
+            <button
+              type="button"
+              class="entry-card__body"
+              [attr.aria-label]="
+                'Deuda ' +
+                debt.nameDebts +
+                ', ' +
+                debt.percentagePaid +
+                '% pagada, abrir para registrar abono'
+              "
+              (click)="openDebts(debt._id)"
+            >
+              <span class="entry-title">{{ debt.nameDebts }}</span>
+              <span class="entry-meta">
+                {{ debt.percentagePaid }}% pagado · {{ debt.totalPaid | number: '1.2-2' }} de
+                {{ debt.saveDebtTotal | number: '1.2-2' }}
+                {{ currency.symbol(debt.currency) }}
               </span>
-            </span>
-          </button>
+              <span class="containerBar" aria-hidden="true">
+                <span class="fillBar" [style.width.%]="debt.percentagePaid">
+                  {{ debt.percentagePaid }}%
+                </span>
+              </span>
+            </button>
+
+            <div class="entry-card__actions">
+              <button
+                type="button"
+                class="icon-btn"
+                [attr.aria-label]="'Editar deuda ' + debt.nameDebts"
+                (click)="openEditDebt(debt)"
+              >
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                class="icon-btn icon-btn--danger"
+                [attr.aria-label]="'Eliminar deuda ' + debt.nameDebts"
+                (click)="askDeleteDebt(debt)"
+              >
+                <i class="fa-solid fa-trash" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
         }
       </div>
     }
@@ -56,7 +84,7 @@
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
 
-        <h3 id="debt-form-title">Nueva deuda</h3>
+        <h3 id="debt-form-title">{{ editingDebtId ? 'Editar deuda' : 'Nueva deuda' }}</h3>
 
         <form [formGroup]="DebtsForm" (ngSubmit)="saveDebts()" novalidate>
           <label class="field">
@@ -65,7 +93,18 @@
           </label>
 
           <label class="field">
-            <span class="field__label">Monto</span>
+            <span class="field__label">Moneda</span>
+            <select formControlName="currency">
+              @for (option of currency.options; track option.code) {
+                <option [ngValue]="option.code">{{ option.name }} ({{ option.symbol }})</option>
+              }
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="field__label">
+              Monto ({{ currency.symbol(DebtsForm.controls.currency.value) }})
+            </span>
             <input
               type="text"
               formControlName="totalDebt"
@@ -101,7 +140,7 @@
             @if (isLoading) {
               <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
             }
-            Guardar deuda
+            {{ editingDebtId ? 'Guardar cambios' : 'Guardar deuda' }}
           </button>
         </form>
       </div>
@@ -130,13 +169,22 @@
 
         <div class="displayDebts">
           <h4>
-            Deuda original: <b class="amount">{{ totalOriginal | number: '1.2-2' }}</b>
+            Deuda original:
+            <b class="amount"
+              >{{ totalOriginal | number: '1.2-2' }} {{ currency.symbol(selectedCurrency) }}</b
+            >
           </h4>
           <h4>
-            Pagado: <b class="amount">{{ totalPaid | number: '1.2-2' }}</b>
+            Pagado:
+            <b class="amount"
+              >{{ totalPaid | number: '1.2-2' }} {{ currency.symbol(selectedCurrency) }}</b
+            >
           </h4>
           <h4>
-            Pendiente: <b class="amount">{{ totalDebt | number: '1.2-2' }}</b>
+            Pendiente:
+            <b class="amount"
+              >{{ totalDebt | number: '1.2-2' }} {{ currency.symbol(selectedCurrency) }}</b
+            >
           </h4>
         </div>
 
@@ -150,7 +198,9 @@
 
         <form [formGroup]="updateDebt" (ngSubmit)="updateDebts()" novalidate>
           <label class="field">
-            <span class="field__label">Monto a pagar</span>
+            <span class="field__label"
+              >Monto a pagar ({{ currency.symbol(selectedCurrency) }})</span
+            >
             <input
               type="text"
               formControlName="amountPaid"
@@ -170,6 +220,19 @@
           </button>
         </form>
       </div>
+    }
+
+    @case (4) {
+      <app-confirm-dialog
+        title="Eliminar deuda"
+        [message]="
+          '¿Seguro que quieres eliminar la deuda ' +
+          (selectedDebt?.nameDebts ?? '') +
+          '? Esta acción no se puede deshacer.'
+        "
+        (confirmed)="confirmDeleteDebt()"
+        (cancelled)="cancelDeleteDebt()"
+      ></app-confirm-dialog>
     }
 
     @case (0) {

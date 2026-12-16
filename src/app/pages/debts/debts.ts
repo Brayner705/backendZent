@@ -1,51 +1,73 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { currentBalance } from '../../services/balance';
+import { NgxMaskDirective } from 'ngx-mask';
 import { DebtService } from '../../services/debt';
 import { ToastService } from '../../services/toast';
+import { CacheService } from '../../services/cache';
+import { CurrencyService } from '../../services/currency';
 import { StatusLoad } from '../../components/status-load/status-load';
-import { NgxMaskDirective } from 'ngx-mask';
+import { ConfirmDialogComponent } from '../../components/confirm-dialog/confirm-dialog';
 import { ModalDirective } from '../../directives/accessible-modal';
-import { isPositiveAmount, parseMaskedAmount } from '../../utils/money';
-import type { Debt, DebtsInterface, DebtUpdateInterface } from '../../interfaces/debts';
+import { formatMaskedAmount, isPositiveAmount, parseMaskedAmount } from '../../utils/money';
+import type {
+  Debt,
+  DebtEditInterface,
+  DebtsInterface,
+  DebtUpdateInterface,
+} from '../../interfaces/debts';
+import type { CurrencyCode } from '../../interfaces/currency';
 
 @Component({
   selector: 'app-debts',
-  imports: [ReactiveFormsModule, StatusLoad, NgxMaskDirective, DecimalPipe, ModalDirective],
+  imports: [
+    ReactiveFormsModule,
+    StatusLoad,
+    NgxMaskDirective,
+    DecimalPipe,
+    ModalDirective,
+    ConfirmDialogComponent,
+  ],
   templateUrl: './debts.html',
   styleUrl: './debts.css',
 })
 export class Debts implements OnInit {
-  isLoading: boolean = false;
+  readonly currency = inject(CurrencyService);
+
   private readonly debtService = inject(DebtService);
   private readonly toast = inject(ToastService);
+  private readonly cache = inject(CacheService);
   private readonly fb = inject(NonNullableFormBuilder);
-  porcentaje: number = 0;
+
+  isLoading = false;
+
+  /** 0 vacío, 1 lista, 2 formulario (crear/editar), 3 abono, 4 confirmar eliminación */
+  displayDebts = 0;
+
+  selectedDebt: Debt | null = null;
+  editingDebtId: string | null = null;
+
+  porcentaje = 0;
+  nameDebt = '';
+  totalPaid = 0;
+  totalDebt = 0;
+  totalOriginal = 0;
+  selectedCurrency: CurrencyCode = 'VES';
+
+  allDebts: Debt[] = [];
+  typeDebts = false;
+
   readonly DebtsForm = this.fb.group({
     nameDebts: ['', [Validators.required]],
     totalDebt: ['', [Validators.required]],
     interestOption: [0],
     percentageInterest: [0],
+    currency: ['VES' as CurrencyCode],
   });
+
   readonly updateDebt = this.fb.group({
     amountPaid: ['', [Validators.required]],
   });
-  displayDebts: number = 0;
-  // 1 - Show debts
-  // 2 - add debt
-  // 3 - Paid debt
-  // 0 - Without debts
-  currentBalanceShow = currentBalance;
-
-  nameDebt: string = '';
-  totalPaid: number = 0;
-  totalDebt: number = 0;
-  totalOriginal: number = 0;
-
-  allDebts: Debt[] = [];
-
-  typeDebts: boolean = false;
 
   constructor() {
     this.DebtsForm.controls.interestOption.valueChanges.subscribe((valor) => {
@@ -65,44 +87,87 @@ export class Debts implements OnInit {
   }
 
   ngOnInit(): void {
-    this.isLoading = true;
-    // Obtaining all Debts
+    const cached = this.cache.get<Debt[]>('debts');
+
+    if (cached) {
+      this.applyDebts(cached.data);
+      this.isLoading = false;
+      if (cached.fresh) return;
+    } else {
+      this.isLoading = true;
+    }
+
     this.debtService.getAll().subscribe({
       next: (data) => {
-        this.allDebts = data.userDebts;
-        this.displayDebts = this.allDebts.length > 0 ? 1 : 0;
+        this.cache.set('debts', data.userDebts);
+        this.applyDebts(data.userDebts);
         this.isLoading = false;
       },
       error: (err) => {
         console.error('hubo un error: ', err);
-        this.toast.error('No se pudieron cargar las deudas.');
+        if (!cached) this.toast.error('No se pudieron cargar las deudas.');
         this.isLoading = false;
       },
     });
   }
 
+  private applyDebts(debts: Debt[]) {
+    this.allDebts = debts;
+
+    if (this.displayDebts === 0 || this.displayDebts === 1) {
+      this.displayDebts = debts.length > 0 ? 1 : 0;
+    }
+  }
+
+  private afterMutation(debts: Debt[], message: string) {
+    this.cache.clearUser();
+    this.cache.set('debts', debts);
+    this.selectedDebt = null;
+    this.editingDebtId = null;
+    this.allDebts = debts;
+    this.displayDebts = debts.length > 0 ? 1 : 0;
+    this.toast.success(message);
+  }
+
   openDebtsForm() {
+    this.editingDebtId = null;
+    this.typeDebts = false;
+    this.DebtsForm.controls.percentageInterest.clearValidators();
+    this.DebtsForm.controls.percentageInterest.updateValueAndValidity();
+    this.DebtsForm.reset({
+      nameDebts: '',
+      totalDebt: '',
+      interestOption: 0,
+      percentageInterest: 0,
+      currency: this.currency.selected(),
+    });
     this.displayDebts = 2;
   }
 
-  openDebts(id: string) {
-    const findObject = this.allDebts.find((debt) => debt._id == id);
+  openEditDebt(debt: Debt) {
+    this.editingDebtId = debt._id;
+    this.selectedDebt = debt;
+    this.typeDebts = debt.interest === 1;
 
-    if (!findObject) return;
+    const interestControl = this.DebtsForm.controls.percentageInterest;
+    if (this.typeDebts) {
+      interestControl.setValidators([Validators.required, Validators.min(1)]);
+    } else {
+      interestControl.clearValidators();
+    }
+    interestControl.updateValueAndValidity();
 
-    this.displayDebts = 3;
-
-    this.nameDebt = findObject.nameDebts;
-    this.totalPaid = findObject.totalPaid;
-    this.totalDebt = findObject.totalDebt;
-    this.totalOriginal = findObject.saveDebtTotal;
-    this.porcentaje = findObject.percentagePaid;
-  }
-  closeDebt() {
-    this.displayDebts = 1;
-    this.updateDebt.reset({
-      amountPaid: '',
-    });
+    this.DebtsForm.reset(
+      {
+        nameDebts: debt.nameDebts,
+        totalDebt: formatMaskedAmount(debt.saveDebtTotal),
+        interestOption: debt.interest,
+        percentageInterest: debt.percentageInterest,
+        currency: debt.currency,
+      },
+      { emitEvent: false },
+    );
+    this.displayDebts = 2;
   }
 
   closeDebtsForm() {
@@ -111,7 +176,10 @@ export class Debts implements OnInit {
       totalDebt: '',
       interestOption: 0,
       percentageInterest: 0,
+      currency: this.currency.selected(),
     });
+    this.editingDebtId = null;
+    this.selectedDebt = null;
     this.typeDebts = false;
     this.displayDebts = this.allDebts.length > 0 ? 1 : 0;
   }
@@ -123,11 +191,12 @@ export class Debts implements OnInit {
       return;
     }
 
-    const totalDebt = parseMaskedAmount(this.DebtsForm.getRawValue().totalDebt);
-    const interestOption = Number(this.DebtsForm.getRawValue().interestOption ?? 0);
-    const percentageInterest = Number(this.DebtsForm.getRawValue().percentageInterest ?? 0);
+    const raw = this.DebtsForm.getRawValue();
+    const totalDebtAmount = parseMaskedAmount(raw.totalDebt);
+    const interestOption = Number(raw.interestOption ?? 0);
+    const percentageInterest = Number(raw.percentageInterest ?? 0);
 
-    if (!isPositiveAmount(totalDebt)) {
+    if (!isPositiveAmount(totalDebtAmount)) {
       this.toast.warning('El monto debe ser mayor a 0.');
       return;
     }
@@ -140,27 +209,33 @@ export class Debts implements OnInit {
       return;
     }
 
-    this.isLoading = true;
-    const dataDebts: DebtsInterface = {
-      nameDebts: this.DebtsForm.getRawValue().nameDebts,
-      totalDebt,
+    const payload: DebtsInterface = {
+      nameDebts: raw.nameDebts,
+      totalDebt: totalDebtAmount,
       interestOption,
       percentageInterest: interestOption === 1 ? percentageInterest : 0,
+      currency: raw.currency,
     };
 
-    this.debtService.add(dataDebts).subscribe({
-      next: (data) => {
-        this.allDebts = data.userDebts;
-        this.isLoading = false;
+    const isEdit = Boolean(this.editingDebtId);
+    this.isLoading = true;
 
+    const request$ = isEdit
+      ? this.debtService.edit(this.editingDebtId as string, payload as DebtEditInterface)
+      : this.debtService.add(payload);
+
+    request$.subscribe({
+      next: (data) => {
+        this.isLoading = false;
         this.DebtsForm.reset({
           nameDebts: '',
           totalDebt: '',
           interestOption: 0,
           percentageInterest: 0,
+          currency: this.currency.selected(),
         });
-        this.displayDebts = 1;
-        this.toast.success('Deuda registrada.');
+        this.typeDebts = false;
+        this.afterMutation(data.userDebts, isEdit ? 'Deuda actualizada.' : 'Deuda registrada.');
       },
       error: (err) => {
         console.error('Ocurrio un error: ', err.error);
@@ -168,6 +243,28 @@ export class Debts implements OnInit {
         this.isLoading = false;
       },
     });
+  }
+
+  openDebts(id: string) {
+    const findObject = this.allDebts.find((debt) => debt._id == id);
+
+    if (!findObject) return;
+
+    this.selectedDebt = findObject;
+    this.nameDebt = findObject.nameDebts;
+    this.totalPaid = findObject.totalPaid;
+    this.totalDebt = findObject.totalDebt;
+    this.totalOriginal = findObject.saveDebtTotal;
+    this.porcentaje = findObject.percentagePaid;
+    this.selectedCurrency = findObject.currency || 'VES';
+    this.updateDebt.reset({ amountPaid: '' });
+    this.displayDebts = 3;
+  }
+
+  closeDebt() {
+    this.updateDebt.reset({ amountPaid: '' });
+    this.selectedDebt = null;
+    this.displayDebts = this.allDebts.length > 0 ? 1 : 0;
   }
 
   updateDebts() {
@@ -188,21 +285,46 @@ export class Debts implements OnInit {
     const update: DebtUpdateInterface = {
       nameDebt: this.nameDebt,
       amountPaid,
-      coinSelected: localStorage.getItem('coinSelected') || 'Bs',
     };
 
     this.debtService.update(update).subscribe({
       next: (data) => {
-        this.allDebts = data.currentDebts;
         this.isLoading = false;
-
         this.updateDebt.reset({ amountPaid: '' });
-        this.displayDebts = 1;
-        this.toast.success('Abono registrado.');
+        this.afterMutation(data.currentDebts, 'Abono registrado.');
       },
       error: (err) => {
         console.error('Ocurrio un error al actualizar: ', err.error);
         this.toast.error(err.error?.message ?? 'No se pudo registrar el abono.');
+        this.isLoading = false;
+      },
+    });
+  }
+
+  askDeleteDebt(debt: Debt) {
+    this.selectedDebt = debt;
+    this.displayDebts = 4;
+  }
+
+  cancelDeleteDebt() {
+    this.selectedDebt = null;
+    this.displayDebts = this.allDebts.length > 0 ? 1 : 0;
+  }
+
+  confirmDeleteDebt() {
+    const debt = this.selectedDebt;
+    if (!debt) return;
+
+    this.isLoading = true;
+
+    this.debtService.remove(debt._id).subscribe({
+      next: (data) => {
+        this.isLoading = false;
+        this.afterMutation(data.userDebts, 'Deuda eliminada.');
+      },
+      error: (err) => {
+        console.error('Ocurrio un error al eliminar: ', err.error);
+        this.toast.error(err.error?.message ?? 'No se pudo eliminar la deuda.');
         this.isLoading = false;
       },
     });

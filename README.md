@@ -90,6 +90,7 @@ Abre `http://localhost:4200/`.
 | `npm start`                      | Servidor en producción                                        |
 | `npm test`                       | Tests con `node:test`                                         |
 | `npm run migrate:indexes`        | Sincroniza índices (incluye `historyarchives`)                |
+| `npm run migrate:currency`       | Migra saldos, semanas y registros al modelo multi-moneda      |
 | `npm run audit:loans`            | Reporte de préstamos duplicados/inconsistentes (solo lectura) |
 | `npm run tasks:daily`            | Ejecuta las tareas diarias manualmente                        |
 | `npm run tasks:daily -- --force` | Fuerza todas las tareas (solo desarrollo/pruebas)             |
@@ -101,6 +102,8 @@ Abre `http://localhost:4200/`.
 - Protegidas con `Authorization: Bearer <JWT>`: `/income`, `/spent`, `/debts`, `/loand`,
   `/goal`, `/history` y `/auth/dashboard`.
 - El backend identifica al usuario por el `sub` del JWT; no se acepta `user_id` desde la URL.
+- Monedas soportadas: `VES` (Bs), `USD` ($) y `PEN` (S/). Cada usuario tiene saldos y totales
+  semanales independientes por moneda; deudas, préstamos, metas y movimientos guardan su moneda.
 
 ## Tareas programadas
 

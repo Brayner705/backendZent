@@ -1,3 +1,4 @@
+import type { CurrencyBalances, CurrencyTotals, CurrencyWeeks } from './currency';
 import type { Debt } from './debts';
 import type { Goal } from './goal';
 import type { HistoryEntry } from './history';
@@ -23,10 +24,10 @@ export interface RegisterResponse {
 }
 
 export interface DashboardResponse {
-  totalMoney: number;
+  balances: CurrencyBalances;
   username: string;
   lastHistory: HistoryEntry[];
-  goal: Pick<Goal, 'nameGoal' | 'percentage'>;
+  goal: Goal;
 }
 
 export interface HistoryPageResponse {
@@ -39,44 +40,16 @@ export interface HistoryPageResponse {
   hasPrev: boolean;
 }
 
-export interface IncomeSummaryResponse {
-  week1: number;
-  week2: number;
-  week3: number;
-  week4: number;
-  week5: number;
-  totalIncome: number;
-  history: HistoryEntry[];
-  status: string;
-}
-
-export interface IncomeCreatedResponse {
-  message: string;
-  status: string;
-  user: {
-    week1: number;
-    week2: number;
-    week3: number;
-    week4: number;
-    week5: number;
-    totalIncome: number;
-    historiesIncome: HistoryEntry[];
-  };
-}
-
-export interface SpentResponse {
+export interface MovementSummaryResponse {
   message?: string;
   status: string;
-  totalSpent: number;
+  weeks: CurrencyWeeks;
+  totals: CurrencyTotals;
   history: HistoryEntry[];
-  week1: number;
-  week2: number;
-  week3: number;
-  week4: number;
-  week5: number;
 }
 
 export interface DebtsResponse {
+  message?: string;
   userDebts: Debt[];
   status: string;
 }
@@ -94,6 +67,7 @@ export interface GoalsResponse {
 }
 
 export interface LoansResponse {
+  message?: string;
   allLoans: Loan[];
 }
 
@@ -102,6 +76,7 @@ export interface LoanByTypeResponse {
 }
 
 export interface LoanPaymentResponse {
-  message: string;
+  message?: string;
   currentLoans: Loan[];
+  loan?: Loan;
 }

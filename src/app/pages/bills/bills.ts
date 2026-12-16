@@ -1,13 +1,17 @@
-import { Component, effect, inject, signal, OnInit } from '@angular/core';
+import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgApexchartsModule } from 'ng-apexcharts';
+import { NgxMaskDirective } from 'ngx-mask';
 import { SpentService } from '../../services/spent';
 import { ToastService } from '../../services/toast';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { CacheService } from '../../services/cache';
+import { CurrencyService } from '../../services/currency';
 import { StatusLoad } from '../../components/status-load/status-load';
-import { NgxMaskDirective } from 'ngx-mask';
 import { ModalDirective } from '../../directives/accessible-modal';
 import { isPositiveAmount, parseMaskedAmount } from '../../utils/money';
+import type { MovementSummaryResponse } from '../../interfaces/api';
+import type { CurrencyCode } from '../../interfaces/currency';
 import type { HistoryEntry } from '../../interfaces/history';
 
 @Component({
@@ -15,8 +19,8 @@ import type { HistoryEntry } from '../../interfaces/history';
   imports: [
     ReactiveFormsModule,
     NgApexchartsModule,
-    DatePipe,
     StatusLoad,
+    DatePipe,
     DecimalPipe,
     NgxMaskDirective,
     ModalDirective,
@@ -25,43 +29,33 @@ import type { HistoryEntry } from '../../interfaces/history';
   styleUrl: './bills.css',
 })
 export class Bills implements OnInit {
-  coinSelected = localStorage.getItem('coinSelected');
+  readonly currency = inject(CurrencyService);
+
   private readonly spentService = inject(SpentService);
   private readonly toast = inject(ToastService);
+  private readonly cache = inject(CacheService);
   private readonly fb = inject(NonNullableFormBuilder);
+
+  isLoading = false;
+  billsDisplay = false;
+  readonly summary = signal<MovementSummaryResponse | null>(null);
+
+  readonly weeksForSelected = computed(
+    () => this.summary()?.weeks?.[this.currency.selected()] ?? [0, 0, 0, 0, 0],
+  );
+  readonly totalForSelected = computed(
+    () => this.summary()?.totals?.[this.currency.selected()] ?? 0,
+  );
+  readonly historyBills = computed<HistoryEntry[]>(() => this.summary()?.history ?? []);
+  readonly existBills = computed(() => this.historyBills().length > 0);
+
   readonly billsForm = this.fb.group({
     nameBills: ['', [Validators.required, Validators.minLength(2)]],
     cashBills: ['', [Validators.required]],
+    currency: ['VES' as CurrencyCode],
   });
-  totalBills = signal(0);
-  existBills: boolean = false;
-  historyBills: HistoryEntry[] = [];
-  week1 = signal(0);
-  week2 = signal(0);
-  week3 = signal(0);
-  week4 = signal(0);
-  week5 = signal(0);
-  isLoading: boolean = false;
 
-  constructor() {
-    effect(() => {
-      const data = [this.week1(), this.week2(), this.week3(), this.week4(), this.week5()];
-
-      // update reference
-
-      this.series = [
-        {
-          name: 'Gastos',
-          data: data,
-        },
-      ];
-    });
-  }
-
-  billsDisplay: boolean = false;
-
-  series: { name: string; data: number[] }[] = [];
-
+  public series = [{ name: 'Gastos', data: [0, 0, 0, 0, 0] }];
   public chart: any = {
     type: 'bar',
     height: 220,
@@ -80,38 +74,44 @@ export class Bills implements OnInit {
     },
   };
   public dataLabels: any = { enabled: false };
-
   public plotOptions: any = {
     bar: { borderRadius: 6, columnWidth: '45%' },
   };
-
   public grid: any = { show: false };
 
+  constructor() {
+    effect(() => {
+      this.series = [{ name: 'Gastos', data: [...this.weeksForSelected()] }];
+    });
+  }
+
   ngOnInit(): void {
-    this.isLoading = true;
+    const cached = this.cache.get<MovementSummaryResponse>('spent');
+
+    if (cached) {
+      this.applySummary(cached.data);
+      this.isLoading = false;
+      if (cached.fresh) return;
+    } else {
+      this.isLoading = true;
+    }
+
     this.spentService.getSummary().subscribe({
       next: (data) => {
-        this.existBills = Boolean(data.status);
-
-        // Update total Bills
-        this.totalBills.set(data.totalSpent);
-
-        // Update Bills history
-        this.historyBills = data.history;
-
-        //Update graphic
-        this.week1.set(data.week1);
-        this.week2.set(data.week2);
-        this.week3.set(data.week3);
-        this.week4.set(data.week4);
-        this.week5.set(data.week5);
+        this.applySummary(data);
+        this.cache.set('spent', data);
         this.isLoading = false;
       },
       error: (err) => {
-        console.error(`Error: `, err.error.status);
+        console.error('Error al obtener los gastos: ', err);
+        if (!cached) this.toast.error('No se pudieron cargar los gastos.');
         this.isLoading = false;
       },
     });
+  }
+
+  private applySummary(data: MovementSummaryResponse) {
+    this.summary.set(data);
   }
 
   saveBills() {
@@ -121,7 +121,8 @@ export class Bills implements OnInit {
       return;
     }
 
-    const amount = parseMaskedAmount(this.billsForm.getRawValue().cashBills);
+    const { nameBills, cashBills, currency } = this.billsForm.getRawValue();
+    const amount = parseMaskedAmount(cashBills);
 
     if (!isPositiveAmount(amount)) {
       this.toast.warning('El monto debe ser mayor a 0.');
@@ -129,27 +130,18 @@ export class Bills implements OnInit {
     }
 
     this.isLoading = true;
-    const sendBills = {
-      nameSpent: this.billsForm.getRawValue().nameBills,
-      amountSpent: amount,
-    };
 
-    this.spentService.add(sendBills).subscribe({
+    this.spentService.add({ nameSpent: nameBills, amountSpent: amount, currency }).subscribe({
       next: (data) => {
-        // Set total spent
-        this.totalBills.set(data.totalSpent);
+        this.cache.clearUser();
+        this.cache.set('spent', data);
 
-        // Set last 5 histories
-        this.historyBills = data.history;
+        if (currency !== this.currency.selected()) {
+          this.currency.setSelected(currency);
+        }
 
-        // Update Graphic
-        this.week1.set(data.week1);
-        this.week2.set(data.week2);
-        this.week3.set(data.week3);
-        this.week4.set(data.week4);
-        this.week5.set(data.week5);
+        this.applySummary(data);
         this.isLoading = false;
-
         this.billsDisplay = false;
         this.billsForm.reset();
         this.toast.success('Gasto guardado.');
@@ -168,7 +160,11 @@ export class Bills implements OnInit {
   }
 
   openBillsForm() {
-    this.billsForm.reset();
+    this.billsForm.reset({
+      nameBills: '',
+      cashBills: '',
+      currency: this.currency.selected(),
+    });
     this.billsDisplay = true;
   }
 }

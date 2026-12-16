@@ -1,6 +1,6 @@
 # Tareas — ZentDinero
 
-Última actualización: 2026-12-14
+Última actualización: 2026-12-16
 
 Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se puede hacer desde el código).
 
@@ -100,7 +100,7 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se pued
 
 ### Fase 2 — Pendiente
 
-- [ ] **Unificar el modelo de moneda (decisión de producto).** Hoy `totalMoney` es un único saldo y las deudas/préstamos se descuentan convirtiendo Bs con el dólar; el selector de moneda no convierte montos históricos. Opciones: una moneda base por cuenta, o saldos separados por moneda. Requiere migración de datos y cambios de UI.
+- [x] **Unificar el modelo de moneda (decisión de producto).** Resuelto con saldos y totales separados por moneda (`VES`, `USD`, `PEN`); ver Fase 7.
 - [ ] **Céntimos enteros o `Decimal128`.** Hoy se mitiga con `round2`; eliminarlo del todo requiere migrar los campos y el contrato de la API.
 - [ ] **Índice único de `nameLoand`** una vez ejecutado el auditor y deduplicados los datos históricos. La API ya bloquea duplicados nuevos.
 - [ ] Revisar meses con **sexta semana**: el modelo solo tiene `totalWeek1..5` y la sexta cae en la semana 5.
@@ -165,3 +165,14 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se pued
 - [ ] Exportación descargable (CSV/PDF bajo demanda) del historial archivado.
 - [ ] Plan de Vercel: Hobby permite un cron diario y la hora puede variar unos minutos; si se necesita precisión, pasar a Pro o a un worker.
 - [ ] Revisar el límite de duración de la función si el archivado acumula más de 2000 movimientos (hoy continúa en la siguiente ejecución).
+
+## ✅ Fase 7 — Multi-moneda, caché local y gestión de tarjetas (hecha y validada)
+
+- [x] **Modelo multi-moneda** (`VES`=Bs, `USD`=$, `PEN`=S/): saldos `balances` y semanas `weeklyIncome`/`weeklySpent` por moneda en usuario y gastos; se conservan `totalMoney`/`totalWeek*` solo para migración.
+- [x] Ingresos, gastos, deudas, préstamos, metas e historial guardan su `currency`; los abonos de deuda/préstamo operan en la moneda de la entidad y actualizan el saldo correspondiente (sin conversión por tasa).
+- [x] Migración perezosa (`currencyVersion`) + script idempotente `npm run migrate:currency` para datos antiguos.
+- [x] **Caché local por usuario** (`CacheService`, TTL 60 s): tablero, ingresos, gastos, deudas, préstamos, metas e historial muestran datos al instante al navegar; se refrescan en segundo plano si caducan y se invalidan al mutar o cambiar de sesión.
+- [x] Selector de moneda en formularios y como moneda por defecto en Ajustes; el tablero muestra los saldos por moneda y la meta con su moneda.
+- [x] **Deudas, préstamos y metas**: editar y eliminar tarjetas con confirmación accesible; las metas se abren al pulsarlas para agregar ahorro y se eliminó el botón "Agregar ahorro".
+- [x] Historial: filtro por moneda, símbolo por movimiento y columna `Moneda` en la exportación CSV.
+- [x] Validación: backend **30/30 tests** + integración multi-moneda/edición/eliminación/migración OK; frontend `pnpm lint` OK, `pnpm build` OK y **Karma 13/13**.

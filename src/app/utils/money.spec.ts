@@ -1,4 +1,4 @@
-import { isPositiveAmount, parseMaskedAmount, round2 } from './money';
+import { formatMaskedAmount, isPositiveAmount, parseMaskedAmount, round2 } from './money';
 
 describe('money utils', () => {
   it('parses es-VE masked amounts', () => {
@@ -20,5 +20,12 @@ describe('money utils', () => {
     expect(isPositiveAmount(0)).toBeFalse();
     expect(isPositiveAmount(-1)).toBeFalse();
     expect(isPositiveAmount(Number.NaN)).toBeFalse();
+  });
+
+  it('formats numbers for masked inputs and round-trips them', () => {
+    expect(formatMaskedAmount(1234.5)).toBe('1.234,5');
+    expect(formatMaskedAmount(800)).toBe('800');
+    expect(formatMaskedAmount(0.5)).toBe('0,5');
+    expect(parseMaskedAmount(formatMaskedAmount(1234.56))).toBe(1234.56);
   });
 });

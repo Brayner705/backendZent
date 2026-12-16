@@ -1,14 +1,17 @@
-import { Component, effect, inject, signal, OnInit } from '@angular/core';
-import { NgApexchartsModule } from 'ng-apexcharts';
+import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { currentBalance } from '../../services/balance';
+import { NgApexchartsModule } from 'ng-apexcharts';
+import { NgxMaskDirective } from 'ngx-mask';
 import { IncomeService } from '../../services/income';
 import { ToastService } from '../../services/toast';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { CacheService } from '../../services/cache';
+import { CurrencyService } from '../../services/currency';
 import { StatusLoad } from '../../components/status-load/status-load';
-import { NgxMaskDirective } from 'ngx-mask';
 import { ModalDirective } from '../../directives/accessible-modal';
 import { isPositiveAmount, parseMaskedAmount } from '../../utils/money';
+import type { MovementSummaryResponse } from '../../interfaces/api';
+import type { CurrencyCode } from '../../interfaces/currency';
 import type { HistoryEntry } from '../../interfaces/history';
 
 @Component({
@@ -26,44 +29,31 @@ import type { HistoryEntry } from '../../interfaces/history';
   styleUrl: './income.css',
 })
 export class Income implements OnInit {
-  coinSelected = localStorage.getItem('coinSelected');
-  isloading: boolean = false;
+  readonly currency = inject(CurrencyService);
+
   private readonly incomeService = inject(IncomeService);
   private readonly toast = inject(ToastService);
+  private readonly cache = inject(CacheService);
   private readonly fb = inject(NonNullableFormBuilder);
-  totalMoneyIncome: number = 0;
-  historyIncome: HistoryEntry[] = [];
-  existIncome: boolean = false;
-  incomeDisplay: boolean = false;
-  incomeForm = this.fb.group({
+
+  isloading = false;
+  incomeDisplay = false;
+  readonly summary = signal<MovementSummaryResponse | null>(null);
+
+  readonly weeksForSelected = computed(
+    () => this.summary()?.weeks?.[this.currency.selected()] ?? [0, 0, 0, 0, 0],
+  );
+  readonly totalForSelected = computed(
+    () => this.summary()?.totals?.[this.currency.selected()] ?? 0,
+  );
+  readonly historyIncome = computed<HistoryEntry[]>(() => this.summary()?.history ?? []);
+  readonly existIncome = computed(() => this.historyIncome().length > 0);
+
+  readonly incomeForm = this.fb.group({
     nameIncome: ['', [Validators.required, Validators.minLength(2)]],
     cashIncome: ['', [Validators.required]],
+    currency: ['VES' as CurrencyCode],
   });
-  currentBalanceShow = currentBalance;
-  public weekDataSignal = signal<number[]>([0, 0, 0, 0, 0]);
-
-  totalWeek = [
-    {
-      week: 1,
-      money: signal(0),
-    },
-    {
-      week: 2,
-      money: signal(0),
-    },
-    {
-      week: 3,
-      money: signal(0),
-    },
-    {
-      week: 4,
-      money: signal(0),
-    },
-    {
-      week: 5,
-      money: signal(0),
-    },
-  ];
 
   public series = [{ name: 'Ingresos', data: [0, 0, 0, 0, 0] }];
   public chart: any = {
@@ -97,61 +87,46 @@ export class Income implements OnInit {
   public dataLabels: any = {
     enabled: false,
   };
-
   public grid: any = { show: false };
-
   public plotOptions: any = {
     bar: { borderRadius: 6, columnWidth: '45%' },
   };
 
   constructor() {
     effect(() => {
-      const newValues = this.weekDataSignal();
-
-      this.series = [
-        {
-          name: 'Ingresos',
-          data: [...newValues],
-        },
-      ];
+      this.series = [{ name: 'Ingresos', data: [...this.weeksForSelected()] }];
     });
   }
 
-  //Al cargar el componente
   ngOnInit(): void {
-    this.isloading = true;
-    // Obtiendo valores semanales y total mes
+    const cached = this.cache.get<MovementSummaryResponse>('income');
+
+    if (cached) {
+      this.applySummary(cached.data);
+      this.isloading = false;
+      if (cached.fresh) return;
+    } else {
+      this.isloading = true;
+    }
+
     this.incomeService.getSummary().subscribe({
       next: (data) => {
-        // Filling array totalWeek
-        this.totalWeek[0].money.set(data.week1);
-        this.totalWeek[1].money.set(data.week2);
-        this.totalWeek[2].money.set(data.week3);
-        this.totalWeek[3].money.set(data.week4);
-        this.totalWeek[4].money.set(data.week5);
-
-        this.weekDataSignal.set([
-          this.totalWeek[0].money(),
-          this.totalWeek[1].money(),
-          this.totalWeek[2].money(),
-          this.totalWeek[3].money(),
-          this.totalWeek[4].money(),
-        ]);
-
-        this.totalMoneyIncome = data.totalIncome;
-        // Get histories
-        this.existIncome = Boolean(data.status);
-        this.historyIncome = data.history;
+        this.applySummary(data);
+        this.cache.set('income', data);
         this.isloading = false;
       },
       error: (err) => {
         console.error('Error al obtener los ingresos: ', err);
+        if (!cached) this.toast.error('No se pudieron cargar los ingresos.');
         this.isloading = false;
       },
     });
   }
 
-  // Save income
+  private applySummary(data: MovementSummaryResponse) {
+    this.summary.set(data);
+  }
+
   saveIncome() {
     if (!this.incomeForm.valid) {
       this.incomeForm.markAllAsTouched();
@@ -159,52 +134,37 @@ export class Income implements OnInit {
       return;
     }
 
-    const amount = parseMaskedAmount(this.incomeForm.getRawValue().cashIncome);
+    const { nameIncome, cashIncome, currency } = this.incomeForm.getRawValue();
+    const amount = parseMaskedAmount(cashIncome);
 
     if (!isPositiveAmount(amount)) {
       this.toast.warning('El monto debe ser mayor a 0.');
       return;
     }
 
-    // Send date to backend
     this.isloading = true;
-    this.incomeService
-      .add({
-        nameMovement: this.incomeForm.getRawValue().nameIncome,
-        money: amount,
-      })
-      .subscribe({
-        next: (data) => {
-          // Filling array totalWeek
-          this.totalWeek[0].money.set(data.user.week1);
-          this.totalWeek[1].money.set(data.user.week2);
-          this.totalWeek[2].money.set(data.user.week3);
-          this.totalWeek[3].money.set(data.user.week4);
-          this.totalWeek[4].money.set(data.user.week5);
 
-          this.weekDataSignal.set([
-            this.totalWeek[0].money(),
-            this.totalWeek[1].money(),
-            this.totalWeek[2].money(),
-            this.totalWeek[3].money(),
-            this.totalWeek[4].money(),
-          ]);
+    this.incomeService.add({ nameMovement: nameIncome, money: amount, currency }).subscribe({
+      next: (data) => {
+        this.cache.clearUser();
+        this.cache.set('income', data);
 
-          this.totalMoneyIncome = data.user.totalIncome;
-          this.historyIncome = data.user.historiesIncome;
-          this.isloading = false;
+        if (currency !== this.currency.selected()) {
+          this.currency.setSelected(currency);
+        }
 
-          // Cleaning field and closing windows
-          this.incomeForm.reset();
-          this.incomeDisplay = false;
-          this.toast.success('Ingreso guardado.');
-        },
-        error: (err) => {
-          console.error('Error al enviar el ingreso: ', err);
-          this.toast.error(err.error?.error ?? 'No se pudo guardar el ingreso.');
-          this.isloading = false;
-        },
-      });
+        this.applySummary(data);
+        this.isloading = false;
+        this.incomeForm.reset();
+        this.incomeDisplay = false;
+        this.toast.success('Ingreso guardado.');
+      },
+      error: (err) => {
+        console.error('Error al enviar el ingreso: ', err);
+        this.toast.error(err.error?.error ?? 'No se pudo guardar el ingreso.');
+        this.isloading = false;
+      },
+    });
   }
 
   closeIncomeForm() {
@@ -213,7 +173,11 @@ export class Income implements OnInit {
   }
 
   openIncomeForm() {
-    this.incomeForm.reset();
+    this.incomeForm.reset({
+      nameIncome: '',
+      cashIncome: '',
+      currency: this.currency.selected(),
+    });
     this.incomeDisplay = true;
   }
 }

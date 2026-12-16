@@ -233,6 +233,67 @@ svg {
   background-color: rgba(255, 255, 255, 0.03);
 }
 
+.btn--danger {
+  background: linear-gradient(180deg, #ff9b92, #e05a4f);
+  color: #1a0705;
+  box-shadow: 0 10px 24px rgba(224, 90, 79, 0.25);
+}
+
+.icon-btn--danger {
+  color: var(--danger);
+}
+
+/* Tarjetas con acción principal (pagar/ahorrar) y acciones de editar/eliminar */
+.entry-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px 8px 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.035);
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.entry-card:hover {
+  border-color: var(--borderStrong);
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.entry-card__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.entry-card__actions {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.entry-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--textTitle);
+}
+
+.entry-meta {
+  font-size: 0.82rem;
+  color: var(--secundaryText);
+}
+
 /* Utilidad para lectores de pantalla */
 .visually-hidden {
   position: absolute !important;

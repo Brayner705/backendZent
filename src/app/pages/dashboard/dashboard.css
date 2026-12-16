@@ -50,10 +50,29 @@
 }
 
 .main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   padding: 20px;
   border: 1px solid var(--borderStrong);
   border-radius: 18px;
   background: linear-gradient(160deg, rgba(134, 199, 237, 0.16), rgba(255, 255, 255, 0.03));
+}
+
+.main h3 small {
+  margin-left: 4px;
+  font-family: 'Public Sans', system-ui, sans-serif;
+  font-size: 0.55em;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--secundaryText);
+}
+
+.goal-amount {
+  margin-top: 2px;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 0.8rem;
+  color: var(--secundaryText);
 }
 
 .main h4 {

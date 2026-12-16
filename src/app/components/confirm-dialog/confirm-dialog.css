@@ -1,0 +1,14 @@
+.confirm-message {
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--secundaryText);
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.confirm-actions .btn {
+  flex: 1;
+}

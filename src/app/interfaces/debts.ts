@@ -1,14 +1,24 @@
+import type { CurrencyCode } from './currency';
+
 export interface DebtsInterface {
   nameDebts: string;
   totalDebt: number;
   interestOption: number;
   percentageInterest: number;
+  currency: CurrencyCode;
+}
+
+export interface DebtEditInterface {
+  nameDebts: string;
+  totalDebt: number;
+  interestOption: number;
+  percentageInterest: number;
+  currency: CurrencyCode;
 }
 
 export interface DebtUpdateInterface {
   nameDebt: string;
   amountPaid: number;
-  coinSelected: string;
 }
 
 export interface Debt {
@@ -20,4 +30,5 @@ export interface Debt {
   percentageInterest: number;
   saveDebtTotal: number;
   percentagePaid: number;
+  currency: CurrencyCode;
 }

@@ -1,13 +1,17 @@
-import { Component, computed, DOCUMENT, inject, signal, OnInit, OnDestroy } from '@angular/core';
-import { DecimalPipe, CurrencyPipe, DatePipe } from '@angular/common';
+import { Component, computed, DOCUMENT, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { priceBCV, priceParalelo } from '../../services/exchange-rate';
-import { currentBalance, setCurrentBalance } from '../../services/balance';
 import { SessionService } from '../../services/session';
 import { ToastService } from '../../services/toast';
+import { CacheService } from '../../services/cache';
+import { CurrencyService } from '../../services/currency';
 import { StatusLoad } from '../../components/status-load/status-load';
 import { contrastRatio, MIN_CONTRAST } from '../../utils/contrast';
+import type { DashboardResponse } from '../../interfaces/api';
+import type { CurrencyBalances, CurrencyCode } from '../../interfaces/currency';
+import type { Goal } from '../../interfaces/goal';
 import type { HistoryEntry } from '../../interfaces/history';
 
 const DEFAULT_BACKGROUND = '#0a1626';
@@ -15,50 +19,42 @@ const DEFAULT_TEXT = '#86c7ed';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, CurrencyPipe, DatePipe, StatusLoad, FormsModule, DecimalPipe],
+  imports: [RouterLink, DatePipe, StatusLoad, FormsModule, DecimalPipe],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
 export class Dashboard implements OnInit, OnDestroy {
-  // settings
-  isShowDollar: string = 'true';
-  typeCoin: { id: number; name: string; coin: string }[] = [
-    { id: 1, name: 'Bolívares', coin: 'Bs' },
-    { id: 2, name: 'Dólar', coin: '$' },
-    { id: 3, name: 'Soles', coin: 'S/' },
-  ];
-  coinSelected = signal<string>('Bs');
+  private readonly session = inject(SessionService);
+  private readonly toast = inject(ToastService);
+  private readonly cache = inject(CacheService);
+  private readonly document = inject(DOCUMENT);
+
+  readonly router = inject(Router);
+  readonly currency = inject(CurrencyService);
 
   primaryColor: string = DEFAULT_BACKGROUND;
   secundaryColor: string = DEFAULT_TEXT;
+  isSetting = false;
+  isloading = false;
 
-  isSetting: boolean = false;
-
-  // dashboard
-  isloading: boolean = false;
   bcvPrice = priceBCV;
   paraleloPrice = priceParalelo;
-  totalMoneyDollar = computed(() => {
-    const balance = currentBalance();
-    const price = this.bcvPrice();
 
-    if (price <= 0 || balance <= 0) return 0;
-
-    return balance / price;
-  });
-
-  private readonly session = inject(SessionService);
-  private readonly toast = inject(ToastService);
-  private readonly document = inject(DOCUMENT);
-
-  existHistory: boolean = false;
-  currentBalanceShow = currentBalance;
   username = '';
   histories: HistoryEntry[] = [];
-  nameGoal: string = 'No existen metas aún';
-  percentage: number = 0;
+  existHistory = false;
 
-  router = inject(Router);
+  readonly balances = signal<CurrencyBalances>({ VES: 0, USD: 0, PEN: 0 });
+  readonly goal = signal<Goal | null>(null);
+
+  readonly balanceEntries = computed(() => {
+    const balances = this.balances();
+    const entries = this.currency.options
+      .filter((option) => (balances[option.code] ?? 0) !== 0)
+      .map((option) => ({ code: option.code, value: balances[option.code] }));
+
+    return entries.length ? entries : [{ code: this.currency.selected(), value: 0 }];
+  });
 
   changeColorBackground(event: Event) {
     const target = event.target as HTMLInputElement;
@@ -89,6 +85,20 @@ export class Dashboard implements OnInit, OnDestroy {
     this.applyTheme();
   }
 
+  private applyDashboard(data: DashboardResponse) {
+    this.balances.set(
+      data.balances ?? {
+        VES: 0,
+        USD: 0,
+        PEN: 0,
+      },
+    );
+    this.username = data.username;
+    this.goal.set(data.goal ?? null);
+    this.histories = data.lastHistory ?? [];
+    this.existHistory = this.histories.length > 0;
+  }
+
   save() {
     const ratio = contrastRatio(this.primaryColor, this.secundaryColor);
 
@@ -99,49 +109,42 @@ export class Dashboard implements OnInit, OnDestroy {
       return;
     }
 
-    if (
-      (this.coinSelected() === '$' || this.coinSelected() === 'S/') &&
-      this.isShowDollar === 'true'
-    ) {
-      this.isShowDollar = 'false';
-    }
-
     localStorage.setItem('backgroundColor', this.primaryColor);
     localStorage.setItem('primaryText', this.secundaryColor);
-    localStorage.setItem('isShowDollar', this.isShowDollar);
-    localStorage.setItem('coinSelected', this.coinSelected());
 
     this.applyTheme();
     this.isSetting = false;
     this.toast.success('Ajustes guardados.');
   }
 
-  ngOnInit(): void {
-    this.isloading = true;
-    this.isShowDollar = localStorage.getItem('isShowDollar') || 'true';
-    this.coinSelected.set(localStorage.getItem('coinSelected') || 'Bs');
+  selectCurrency(code: CurrencyCode) {
+    this.currency.setSelected(code);
+  }
 
+  ngOnInit(): void {
     this.applyStoredTheme();
+
+    const cached = this.cache.get<DashboardResponse>('dashboard');
+
+    if (cached) {
+      this.applyDashboard(cached.data);
+      this.isloading = false;
+      if (cached.fresh) return;
+    } else {
+      this.isloading = true;
+    }
 
     this.session.getDashboard().subscribe({
       next: (data) => {
-        setCurrentBalance(data.totalMoney);
-        this.username = data.username;
-
-        this.nameGoal = data.goal.nameGoal;
-        this.percentage = data.goal.percentage;
-
-        if (data.lastHistory.length > 0) {
-          this.existHistory = true;
-          this.histories = data.lastHistory;
-        } else {
-          this.existHistory = false;
-        }
+        this.applyDashboard(data);
+        this.cache.set('dashboard', data);
         this.isloading = false;
       },
       error: (err) => {
         console.error('Ocurrió un error con los datos: ', err);
-        this.toast.error('No se pudieron cargar los datos del tablero.');
+        if (!cached) {
+          this.toast.error('No se pudieron cargar los datos del tablero.');
+        }
         this.isloading = false;
       },
     });
@@ -155,9 +158,6 @@ export class Dashboard implements OnInit, OnDestroy {
   setting() {
     if (this.isSetting) {
       this.applyStoredTheme();
-    } else {
-      this.isShowDollar = localStorage.getItem('isShowDollar') || 'true';
-      this.coinSelected.set(localStorage.getItem('coinSelected') || 'Bs');
     }
 
     this.isSetting = !this.isSetting;

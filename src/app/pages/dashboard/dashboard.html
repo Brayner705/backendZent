@@ -23,19 +23,32 @@
 
   @if (!isSetting) {
     <div class="main">
-      <h4>Saldo actual</h4>
-      <h3>
-        {{ currentBalanceShow() | currency: coinSelected() : 'symbol' : '1.2-2' }}
-        {{ isShowDollar === 'true' ? (totalMoneyDollar() | currency: '$') : '' }}
-      </h3>
+      <h4>Saldos</h4>
+      @for (entry of balanceEntries(); track entry.code) {
+        <h3>
+          {{ entry.value | number: '1.2-2' }}
+          <small>{{ currency.symbol(entry.code) }}</small>
+        </h3>
+      }
     </div>
 
     <div class="goal">
       <h4>Metas de ahorro</h4>
       <a class="mainGoal" routerLink="/goal" aria-label="Ver metas de ahorro">
-        <h3>{{ nameGoal || 'No hay metas establecidas' }}</h3>
+        <h3>{{ goal()?.nameGoal || 'No hay metas establecidas' }}</h3>
+        @if (goal(); as goalData) {
+          @if (goalData.nameGoal) {
+            <p class="goal-amount">
+              {{ goalData.totalSaved | number: '1.2-2' }} /
+              {{ goalData.totalGoal | number: '1.2-2' }}
+              {{ currency.symbol(goalData.currency) }}
+            </p>
+          }
+        }
         <div class="containerBar" aria-hidden="true">
-          <div class="fillBar" [style.width.%]="percentage">{{ percentage }}%</div>
+          <div class="fillBar" [style.width.%]="goal()?.percentage ?? 0">
+            {{ goal()?.percentage ?? 0 }}%
+          </div>
         </div>
       </a>
     </div>
@@ -51,7 +64,7 @@
 
       @if (existHistory) {
         <div class="containerLastMovement">
-          @for (history of histories; track $index) {
+          @for (history of histories; track history._id) {
             <div class="card">
               <div class="description">
                 <h4>
@@ -62,7 +75,9 @@
                 <h4>{{ history.createdAt | date: 'd MMMM, y' }}</h4>
               </div>
               <div class="bill">
-                <h4>{{ history.money | number: '1.2-2' }} {{ coinSelected() }}</h4>
+                <h4>
+                  {{ history.money | number: '1.2-2' }} {{ currency.symbol(history.currency) }}
+                </h4>
               </div>
             </div>
           }
@@ -80,32 +95,21 @@
       <h4>Configuración</h4>
 
       <div class="coin">
-        <label for="coin">Moneda</label>
+        <label for="coin">Moneda por defecto</label>
         <select
           id="coin"
           name="coin"
-          [ngModel]="coinSelected()"
-          (ngModelChange)="coinSelected.set($event)"
+          [ngModel]="currency.selected()"
+          (ngModelChange)="selectCurrency($event)"
         >
-          @for (coin of typeCoin; track coin.id) {
-            <option [value]="coin.coin">{{ coin.name }}</option>
+          @for (option of currency.options; track option.code) {
+            <option [ngValue]="option.code">{{ option.name }} ({{ option.symbol }})</option>
           }
         </select>
       </div>
-
-      <div class="viewPriceDolar" role="radiogroup" aria-labelledby="view-price-label">
-        <h4 id="view-price-label">Ver dólares</h4>
-        <div class="options">
-          <label>
-            <input type="radio" name="viewPrice" value="true" [(ngModel)]="isShowDollar" />
-            Sí
-          </label>
-          <label>
-            <input type="radio" name="viewPrice" value="false" [(ngModel)]="isShowDollar" />
-            No
-          </label>
-        </div>
-      </div>
+      <p class="field__hint">
+        Se usa como moneda inicial al registrar ingresos, gastos, deudas, préstamos y metas.
+      </p>
 
       <div class="colorTheme">
         <div>
