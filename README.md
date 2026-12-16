@@ -147,9 +147,25 @@ Capacitor:
 
 ```bash
 pnpm build
-npx cap sync
+pnpm exec cap sync android
 npx cap open android
 ```
+
+#### Generar el APK
+
+Requisitos: **JDK 21** (el JBR de Android Studio sirve), Android SDK 36 y conexión para que el
+wrapper descargue Gradle 8.14.3. Si `java -version` muestra otra versión, apunta `JAVA_HOME` al
+JDK 21 antes de compilar:
+
+```bash
+pnpm build
+pnpm exec cap sync android
+cd android
+./gradlew assembleDebug
+```
+
+El APK de depuración queda en `android/app/build/outputs/apk/debug/app-debug.apk`. Para distribuir
+usa `assembleRelease` con tu propio keystore configurado en `android/app/build.gradle`.
 
 ## Seguridad
 
