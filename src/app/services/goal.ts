@@ -23,6 +23,10 @@ export class GoalService {
     return this.http.post<GoalsResponse>(`${this.url}/${id}/save`, { amount });
   }
 
+  withdraw(id: string, amount: number) {
+    return this.http.post<GoalsResponse>(`${this.url}/${id}/withdraw`, { amount });
+  }
+
   edit(id: string, data: GoalUpdate) {
     return this.http.put<GoalsResponse>(`${this.url}/${id}`, data);
   }

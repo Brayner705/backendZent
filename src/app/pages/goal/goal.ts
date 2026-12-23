@@ -48,8 +48,9 @@ export class Goal implements OnInit {
   goals: SavingsGoal[] = [];
   selectedGoal: SavingsGoal | null = null;
   editingGoalId: string | null = null;
+  savingOperation: 'save' | 'withdraw' = 'save';
 
-  /** 0 lista, 1 crear/editar meta, 2 agregar ahorro, 3 confirmar eliminación */
+  /** 0 lista, 1 crear/editar meta, 2 agregar/retirar ahorro, 3 confirmar eliminación */
   display = 0;
 
   ngOnInit(): void {
@@ -117,15 +118,27 @@ export class Goal implements OnInit {
     this.display = 0;
   }
 
-  openSavingForm(goal: SavingsGoal) {
+  openSavingForm(goal: SavingsGoal, operation: 'save' | 'withdraw' = 'save') {
     this.selectedGoal = goal;
+    this.savingOperation = operation;
     this.savingForm.reset({ totalToSave: '' });
     this.display = 2;
+  }
+
+  setSavingOperation(operation: 'save' | 'withdraw') {
+    if (operation === 'withdraw' && !this.hasSavings(this.selectedGoal)) return;
+    this.savingOperation = operation;
+    this.savingForm.reset({ totalToSave: '' });
+  }
+
+  hasSavings(goal: SavingsGoal | null): boolean {
+    return Boolean(goal && Number(goal.totalSaved) > 0);
   }
 
   closeSavingForm() {
     this.savingForm.reset();
     this.selectedGoal = null;
+    this.savingOperation = 'save';
     this.display = 0;
   }
 
@@ -174,30 +187,44 @@ export class Goal implements OnInit {
     });
   }
 
-  saveSaving() {
+  submitSaving() {
     if (!this.selectedGoal) return;
+
+    const isWithdraw = this.savingOperation === 'withdraw';
 
     if (!this.savingForm.valid) {
       this.savingForm.markAllAsTouched();
-      this.toast.warning('Indica el monto a ahorrar.');
+      this.toast.warning(isWithdraw ? 'Indica el monto a retirar.' : 'Indica el monto a ahorrar.');
       return;
     }
 
     const amount = parseMaskedAmount(this.savingForm.getRawValue().totalToSave);
 
     if (!isPositiveAmount(amount)) {
-      this.toast.warning('El monto a guardar debe ser mayor a 0.');
+      this.toast.warning(
+        isWithdraw
+          ? 'El monto a retirar debe ser mayor a 0.'
+          : 'El monto a guardar debe ser mayor a 0.',
+      );
+      return;
+    }
+
+    if (isWithdraw && amount > Number(this.selectedGoal.totalSaved)) {
+      this.toast.warning('El monto a retirar supera lo ahorrado en esta meta.');
       return;
     }
 
     this.isLoading.set(true);
     const goalId = this.selectedGoal._id;
+    const request$ = isWithdraw
+      ? this.goalService.withdraw(goalId, amount)
+      : this.goalService.save(goalId, amount);
 
-    this.goalService.save(goalId, amount).subscribe({
+    request$.subscribe({
       next: (data) => {
         this.isLoading.set(false);
         this.savingForm.reset();
-        this.afterMutation(data.goals, 'Ahorro registrado.');
+        this.afterMutation(data.goals, isWithdraw ? 'Ahorro retirado.' : 'Ahorro registrado.');
       },
       error: (err) => {
         if (err.error?.iscomplete) {

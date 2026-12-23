@@ -40,6 +40,15 @@
                 <button
                   type="button"
                   class="icon-btn"
+                  [attr.aria-label]="'Retirar ahorro de ' + goal.nameGoal"
+                  [disabled]="!hasSavings(goal)"
+                  (click)="openSavingForm(goal, 'withdraw')"
+                >
+                  <i class="fa-solid fa-arrow-down" aria-hidden="true"></i>
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn"
                   [attr.aria-label]="'Editar meta ' + goal.nameGoal"
                   (click)="openEditGoal(goal)"
                 >
@@ -146,7 +155,9 @@
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
 
-        <h3 id="saving-form-title">Agregar ahorro</h3>
+        <h3 id="saving-form-title">
+          {{ savingOperation === 'withdraw' ? 'Retirar ahorro' : 'Agregar ahorro' }}
+        </h3>
 
         @if (selectedGoal; as goal) {
           <div class="saving-goal">
@@ -160,10 +171,34 @@
             </div>
           </div>
 
-          <form [formGroup]="savingForm" (ngSubmit)="saveSaving()" novalidate>
+          <div class="saving-tabs" role="group" aria-label="Operación de ahorro">
+            <button
+              type="button"
+              [class.active]="savingOperation === 'save'"
+              [attr.aria-pressed]="savingOperation === 'save'"
+              (click)="setSavingOperation('save')"
+            >
+              Agregar
+            </button>
+            <button
+              type="button"
+              [class.active]="savingOperation === 'withdraw'"
+              [attr.aria-pressed]="savingOperation === 'withdraw'"
+              [disabled]="!hasSavings(goal)"
+              (click)="setSavingOperation('withdraw')"
+            >
+              Retirar
+            </button>
+          </div>
+
+          <form [formGroup]="savingForm" (ngSubmit)="submitSaving()" novalidate>
             <label class="field">
               <span class="field__label">
-                Cantidad a ahorrar ({{ currency.symbol(goal.currency) }})
+                @if (savingOperation === 'withdraw') {
+                  Cantidad a retirar ({{ currency.symbol(goal.currency) }})
+                } @else {
+                  Cantidad a ahorrar ({{ currency.symbol(goal.currency) }})
+                }
               </span>
               <input
                 type="text"
@@ -174,13 +209,19 @@
                 thousandSeparator="."
                 decimalMarker=","
               />
+              @if (savingOperation === 'withdraw') {
+                <span class="field__hint">
+                  Disponible: {{ goal.totalSaved | number: '1.2-2' }}
+                  {{ currency.symbol(goal.currency) }}
+                </span>
+              }
             </label>
 
             <button type="submit" class="btn btn--primary" [disabled]="isLoading()">
               @if (isLoading()) {
                 <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
               }
-              Guardar ahorro
+              {{ savingOperation === 'withdraw' ? 'Retirar ahorro' : 'Guardar ahorro' }}
             </button>
           </form>
         }

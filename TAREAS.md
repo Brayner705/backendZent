@@ -1,6 +1,6 @@
 # Tareas — ZentDinero
 
-Última actualización: 2026-12-16
+Última actualización: 2026-12-23
 
 Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se puede hacer desde el código).
 
@@ -190,3 +190,18 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se pued
 - [x] **Nombres únicos por usuario**: eliminados los índices globales heredados `goals.nameGoal_1` y `debts.nameDebts_1` (se limpian también automáticamente al conectar y en `npm run migrate:indexes`); dos usuarios pueden tener metas/deudas con el mismo nombre y solo se bloquea el duplicado dentro del mismo usuario.
 - [x] **Abonos de deuda**: corregido el cálculo del pendiente (antes restaba dos veces lo pagado y rechazaba abonos válidos).
 - [x] Validación: integración local de perfil/reset/preferencias/índices OK, backend **33/33**, `pnpm lint` OK, `pnpm build` OK y **Karma 13/13**.
+
+## ✅ Fase 9 — Retiro de ahorros (hecha y validada)
+
+- [x] **Retiro de ahorros** (`POST /goal/:id/withdraw`): permite retirar parte o todo lo ahorrado en una meta, valida el monto disponible, recalcula el porcentaje y devuelve el importe al saldo en la moneda de la meta si la preferencia de ahorros afecta al saldo. Todo en transacción (con fallback sin replica set).
+- [x] **UI de Ahorros**: botón de retirar en cada meta con ahorros y selector Agregar/Retirar dentro del modal, con importe disponible y validación en el formulario.
+- [x] Validación: integración local del retiro **18/18 OK**, backend **33/33**, `pnpm lint` OK, `pnpm build` OK y **Karma 13/13**.
+
+## ✅ Fase 10 — Reporte de errores por Telegram (hecha y validada)
+
+- [x] **Grupo de errores**: `ERRORS_ID` en `.env` recibe **solo** errores; `CHAT_ID_TELEGRAM` sigue recibiendo el APK y notificaciones normales.
+- [x] **Backend**: `backend/services/telegramErrors.js` intercepta `console.error`, excepciones no controladas y 5xx; formatea el error con stack y lo envía a `ERRORS_ID`. Incluye deduplicación (60 s) y límite de 20 reportes/minuto.
+- [x] **Frontend/app móvil**: `ErrorReporterService`, `GlobalErrorHandler` e interceptor HTTP reportan errores de Angular, bootstrap, fallos de red y respuestas 5xx a `POST /errors/report` (rate limit 30/min), que el backend reenvía al grupo de errores. El token de Telegram nunca se expone en el cliente.
+- [x] **Telegram utils**: `createErrorsBot()` disponible en `telegram/botTelegram.mjs`; `backend/.env.example` documenta `TOKENTELEGRAM` y `ERRORS_ID`.
+- [x] Validación: prueba real de `POST /errors/report` (**202**), verificación con stub del hook de backend, deduplicación, destinatarios separados, backend **33/33**, `pnpm lint` OK y `pnpm build` OK.
+- [!] **Configurar en Vercel** las variables `TOKENTELEGRAM`, `CHAT_ID_TELEGRAM` y `ERRORS_ID` para que los errores del backend desplegado lleguen al grupo.

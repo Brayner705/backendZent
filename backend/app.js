@@ -12,6 +12,7 @@ import debtsRoutes from './routes/debtsRoutes.js';
 import loandRouter from './routes/loandRoutes.js';
 import goalRouter from './routes/goalRouter.js';
 import profileRoutes from './routes/profileRoutes.js';
+import errorRoutes from './routes/errorRoutes.js';
 import exchangeRateRoutes from './routes/exchangeRateRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
 import taskRoutes from './routes/taskRoutes.js';
@@ -75,11 +76,21 @@ const registerLimiter = rateLimit({
   message: { error: 'Demasiados registros desde esta IP', status: 'false' },
 });
 
+const errorReportLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 30,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { error: 'Demasiados reportes de error desde esta IP', status: 'false' },
+});
+
 app.use('/auth/user/login', loginLimiter);
 app.use('/auth/user/record', registerLimiter);
+app.use('/errors', errorReportLimiter);
 
 app.use('/auth', registerRouter);
 app.use('/auth', loginRoutes);
+app.use('/errors', errorRoutes);
 app.use('/exchange-rate', exchangeRateRoutes);
 app.use('/health', healthRoutes);
 app.use('/tasks', taskRoutes);

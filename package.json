@@ -9,7 +9,9 @@
     "test": "ng test",
     "lint": "ng lint",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "telegram:message": "node telegram/botTelegram.mjs",
+    "telegram:apk": "node telegram/send-apk.mjs"
   },
   "prettier": {
     "printWidth": 100,
