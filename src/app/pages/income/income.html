@@ -1,0 +1,122 @@
+@if (isloading) {
+  <app-status-load></app-status-load>
+}
+
+<section class="income">
+  <h1>Ingresos</h1>
+
+  @if (!incomeDisplay) {
+    <button type="button" class="add-btn" (click)="openIncomeForm()">
+      <i class="fa-solid fa-circle-plus" aria-hidden="true"></i>
+      Añadir ingreso
+    </button>
+
+    <div class="trend">
+      <h4>Ingresos por semana ({{ currency.symbol(currency.selected()) }})</h4>
+      <apx-chart
+        role="img"
+        aria-label="Gráfica de ingresos por semana"
+        [series]="series"
+        [chart]="chart"
+        [colors]="colores"
+        [xaxis]="xaxis"
+        [grid]="grid"
+        [dataLabels]="dataLabels"
+        [plotOptions]="plotOptions"
+      ></apx-chart>
+    </div>
+
+    <div class="lastMovement">
+      <h4>
+        Total del mes:
+        <b class="amount">
+          {{ totalForSelected() | number: '1.2-2' }}
+          {{ currency.symbol(currency.selected()) }}
+        </b>
+      </h4>
+
+      @if (existIncome()) {
+        <div class="containerLastMovement">
+          @for (history of historyIncome(); track history._id) {
+            <div class="card">
+              <div class="description">
+                <h4>{{ history.nameMovement }}</h4>
+                <h4>{{ history.createdAt | date: 'd MMMM, y' }}</h4>
+              </div>
+              <div class="bill">
+                <h4>
+                  {{ history.money | number: '1.2-2' }} {{ currency.symbol(history.currency) }}
+                </h4>
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="empty-state">
+          <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+          <h2>No hay movimientos aún</h2>
+          <p>Registra tu primer ingreso para verlo aquí.</p>
+        </div>
+      }
+    </div>
+  } @else {
+    <div
+      class="incomeDisplay dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="income-form-title"
+      tabindex="-1"
+      appModal
+      (appModalClose)="closeIncomeForm()"
+    >
+      <button
+        type="button"
+        class="icon-btn modal-close"
+        aria-label="Cerrar formulario de ingreso"
+        (click)="closeIncomeForm()"
+      >
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+
+      <h3 id="income-form-title">Nuevo ingreso</h3>
+
+      <form [formGroup]="incomeForm" (ngSubmit)="saveIncome()" novalidate>
+        <label class="field">
+          <span class="field__label">Nombre del ingreso</span>
+          <input type="text" formControlName="nameIncome" placeholder="Ej. Sueldo de diciembre" />
+        </label>
+
+        <label class="field">
+          <span class="field__label">Moneda</span>
+          <select formControlName="currency">
+            @for (option of currency.options; track option.code) {
+              <option [ngValue]="option.code">{{ option.name }} ({{ option.symbol }})</option>
+            }
+          </select>
+        </label>
+
+        <label class="field">
+          <span class="field__label">
+            Monto ({{ currency.symbol(incomeForm.controls.currency.value) }})
+          </span>
+          <input
+            type="text"
+            formControlName="cashIncome"
+            inputmode="decimal"
+            placeholder="0,00"
+            mask="separator.2"
+            thousandSeparator="."
+            decimalMarker=","
+          />
+        </label>
+
+        <button type="submit" class="btn btn--primary" [disabled]="isloading">
+          @if (isloading) {
+            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+          }
+          Guardar ingreso
+        </button>
+      </form>
+    </div>
+  }
+</section>

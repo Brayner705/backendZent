@@ -1,0 +1,132 @@
+@if (isLoading) {
+  <app-status-load></app-status-load>
+}
+
+<section class="history">
+  <header class="history__header">
+    <div>
+      <h1>Movimientos</h1>
+      <p>Historial completo, incluidos los movimientos archivados.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn--ghost"
+      [disabled]="total === 0 || isExporting"
+      (click)="exportCsv()"
+    >
+      <i class="fa-solid fa-file-csv" aria-hidden="true"></i>
+      {{ isExporting ? 'Exportando…' : 'Exportar CSV' }}
+    </button>
+  </header>
+
+  <form class="history__filters" (ngSubmit)="applyFilters()" novalidate>
+    <label class="field">
+      <span class="field__label">Tipo</span>
+      <select name="type" [(ngModel)]="filters.type">
+        <option value="">Todos</option>
+        <option value="income">Ingresos</option>
+        <option value="spent">Gastos</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span class="field__label">Moneda</span>
+      <select name="currency" [(ngModel)]="filters.currency">
+        <option value="">Todas</option>
+        @for (option of currency.options; track option.code) {
+          <option [ngValue]="option.code">{{ option.name }} ({{ option.symbol }})</option>
+        }
+      </select>
+    </label>
+
+    <label class="field">
+      <span class="field__label">Desde</span>
+      <input type="date" name="from" [(ngModel)]="filters.from" />
+    </label>
+
+    <label class="field">
+      <span class="field__label">Hasta</span>
+      <input type="date" name="to" [(ngModel)]="filters.to" />
+    </label>
+
+    <label class="field">
+      <span class="field__label">Buscar</span>
+      <input type="search" name="search" [(ngModel)]="filters.search" placeholder="Ej. mercado" />
+    </label>
+
+    <div class="history__filter-actions">
+      <button type="submit" class="btn btn--primary">Filtrar</button>
+      <button type="button" class="btn btn--ghost" (click)="clearFilters()">Limpiar</button>
+    </div>
+  </form>
+
+  <div class="history__summary">
+    <p role="status" aria-live="polite">
+      {{ total }} {{ total === 1 ? 'movimiento' : 'movimientos' }}
+    </p>
+
+    <label class="history__limit">
+      Por página
+      <select name="limit" [(ngModel)]="limit" (ngModelChange)="changeLimit()">
+        <option [ngValue]="10">10</option>
+        <option [ngValue]="20">20</option>
+        <option [ngValue]="50">50</option>
+      </select>
+    </label>
+  </div>
+
+  @if (items.length > 0) {
+    <ul class="history__list">
+      @for (item of items; track item._id) {
+        <li class="movement">
+          <div class="movement__info">
+            <span
+              class="movement__badge"
+              [class.movement__badge--income]="isIncome(item)"
+              [class.movement__badge--spent]="!isIncome(item)"
+            >
+              {{ typeLabel(item) }}
+            </span>
+            <span class="movement__name">{{ item.nameMovement }}</span>
+            <time class="movement__date" [attr.datetime]="item.createdAt">
+              {{ item.createdAt | date: 'd MMM y' }}
+            </time>
+          </div>
+
+          <span
+            class="movement__amount"
+            [class.movement__amount--income]="isIncome(item)"
+            [class.movement__amount--spent]="!isIncome(item)"
+          >
+            {{ isIncome(item) ? '+' : '-' }} {{ item.money | number: '1.2-2' }}
+            {{ currency.symbol(item.currency) }}
+          </span>
+        </li>
+      }
+    </ul>
+
+    <nav class="pager" aria-label="Paginación del historial">
+      <button type="button" class="btn btn--ghost" [disabled]="page <= 1" (click)="goToPage(-1)">
+        Anterior
+      </button>
+
+      <span>Página {{ page }} de {{ totalPages }}</span>
+
+      <button
+        type="button"
+        class="btn btn--ghost"
+        [disabled]="page >= totalPages"
+        (click)="goToPage(1)"
+      >
+        Siguiente
+      </button>
+    </nav>
+  } @else if (!isLoading) {
+    <div class="empty-state">
+      <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+      <h2>No hay movimientos con esos filtros</h2>
+      <p>Prueba a cambiar el rango de fechas o el tipo de movimiento.</p>
+    </div>
+  }
+</section>

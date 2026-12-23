@@ -19,7 +19,13 @@ const router = express.Router();
 
 const listGoals = (userId) => Goals.find({ user_id: userId });
 
-const applySavingsToBalance = async (userId, amount, currency, session = null) => {
+const applySavingsToBalance = async (
+  userId,
+  amount,
+  currency,
+  session = null,
+  operation = 'save',
+) => {
   const user = await withSession(User.findById(userId), session);
 
   if (!user) throw new HttpError(404, 'Usuario no encontrado');
@@ -28,7 +34,10 @@ const applySavingsToBalance = async (userId, amount, currency, session = null) =
   ensureBalanceSettings(user);
 
   if (user.balanceSettings.savings) {
-    user.balances[currency] = subtractAmount(user.balances[currency], amount);
+    user.balances[currency] =
+      operation === 'withdraw'
+        ? addAmount(user.balances[currency], amount)
+        : subtractAmount(user.balances[currency], amount);
   }
 
   await user.save(sessionOptions(session));
@@ -197,6 +206,56 @@ router.post('/:id/save', async (req, res) => {
     }
 
     console.error('Ha ocurrido un error al guardar el ahorro: ', error);
+    return res.status(500).json({ message: 'Ha ocurrido un error en el servidor' });
+  }
+});
+
+// Retirar ahorro de una meta por id
+router.post('/:id/withdraw', async (req, res) => {
+  const userId = req.userId;
+  const { id } = req.params;
+  const amount = parseAmount(req.body?.amount);
+
+  if (!mongoose.isValidObjectId(id)) {
+    return res.status(400).json({ message: 'Identificador de meta inválido' });
+  }
+
+  if (!isPositiveAmount(amount)) {
+    return res.status(400).json({ message: 'El monto a retirar debe ser mayor a 0' });
+  }
+
+  try {
+    let updatedGoal;
+
+    await withTransaction(async (session) => {
+      const goal = await withSession(Goals.findOne({ _id: id, user_id: userId }), session);
+
+      if (!goal) throw new HttpError(404, 'No se encontro la meta');
+
+      const saved = round2(Number(goal.totalSaved) || 0);
+      if (amount > saved) {
+        throw new HttpError(400, 'El monto a retirar supera lo ahorrado en esta meta');
+      }
+
+      await applySavingsToBalance(userId, amount, goal.currency || 'VES', session, 'withdraw');
+
+      goal.totalSaved = subtractAmount(saved, amount);
+      goal.percentage = percentage(goal.totalSaved, goal.totalGoal);
+      await goal.save(sessionOptions(session));
+      updatedGoal = goal;
+    });
+
+    return res.status(200).json({
+      message: 'Retiro registrado',
+      goals: await listGoals(userId),
+      goal: updatedGoal,
+    });
+  } catch (error) {
+    if (error instanceof HttpError) {
+      return res.status(error.status).json({ message: error.message });
+    }
+
+    console.error('Ha ocurrido un error al retirar el ahorro: ', error);
     return res.status(500).json({ message: 'Ha ocurrido un error en el servidor' });
   }
 });

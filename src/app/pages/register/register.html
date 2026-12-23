@@ -1,0 +1,95 @@
+<section class="auth">
+  <div class="auth__card">
+    <div class="auth__brand" aria-hidden="true">
+      <span class="brand__mark">Z</span>
+      <span>Zent</span>
+    </div>
+
+    <h1>Crear cuenta</h1>
+    <p class="auth__subtitle">Empieza a ordenar tus finanzas hoy mismo.</p>
+
+    <form [formGroup]="registerUser" (ngSubmit)="saveUser()" novalidate>
+      <label class="field">
+        <span class="field__label">Usuario</span>
+        <div class="input">
+          <i class="fa-regular fa-circle-user" aria-hidden="true"></i>
+          <input
+            id="register-username"
+            type="text"
+            formControlName="username"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            placeholder="mínimo 4 caracteres"
+          />
+        </div>
+      </label>
+      @if (registerUser.get('username')?.invalid && registerUser.get('username')?.touched) {
+        <p class="field__error">El usuario debe tener al menos 4 caracteres.</p>
+      }
+
+      <label class="field">
+        <span class="field__label">Contraseña</span>
+        <div class="input">
+          <i class="fa-solid fa-lock" aria-hidden="true"></i>
+          <input
+            id="register-password"
+            type="password"
+            formControlName="password"
+            autocomplete="new-password"
+            placeholder="mínimo 6 caracteres"
+          />
+        </div>
+      </label>
+      @if (
+        registerUser.get('password')?.hasError('minlength') && registerUser.get('password')?.touched
+      ) {
+        <p class="field__error">La contraseña debe tener al menos 6 caracteres.</p>
+      }
+      @if (
+        registerUser.get('password')?.hasError('required') && registerUser.get('password')?.touched
+      ) {
+        <p class="field__error">La contraseña es obligatoria.</p>
+      }
+
+      <label class="field">
+        <span class="field__label">Repetir contraseña</span>
+        <div class="input">
+          <i class="fa-solid fa-lock" aria-hidden="true"></i>
+          <input
+            id="register-repeat-password"
+            type="password"
+            formControlName="repeatPassword"
+            autocomplete="new-password"
+            placeholder="repite la contraseña"
+          />
+        </div>
+      </label>
+      @if (
+        registerUser.get('repeatPassword')?.hasError('required') &&
+        registerUser.get('repeatPassword')?.touched
+      ) {
+        <p class="field__error">Repite la contraseña.</p>
+      }
+      @if (
+        registerUser.get('repeatPassword')?.hasError('IsNotSame') &&
+        registerUser.get('repeatPassword')?.touched
+      ) {
+        <p class="field__error">Las contraseñas no coinciden.</p>
+      }
+
+      @if (errorMessage()) {
+        <p class="form-alert" role="alert">{{ errorMessage() }}</p>
+      }
+
+      <button type="submit" class="btn btn--primary" [disabled]="saving">
+        @if (saving) {
+          <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+        }
+        {{ saving ? 'Creando cuenta…' : 'Registrarse' }}
+      </button>
+
+      <p class="auth__switch">¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a></p>
+    </form>
+  </div>
+</section>

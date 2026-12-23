@@ -1,0 +1,238 @@
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 720px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: calc(18px + var(--safe-top)) 18px calc(24px + var(--safe-bottom));
+}
+
+.headerDashboard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.headerDashboard h1 {
+  min-width: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--textTitle);
+  overflow-wrap: anywhere;
+}
+
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--borderStrong);
+  border-radius: 50%;
+  background-color: rgba(134, 199, 237, 0.08);
+  color: var(--primaryText);
+  font-size: 1rem;
+  font-weight: 700;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+
+.profile-avatar:hover {
+  border-color: var(--primaryText);
+  background-color: rgba(134, 199, 237, 0.16);
+}
+
+.profile-avatar:active {
+  transform: scale(0.95);
+}
+
+.dolarPrice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.dolarPrice h3 {
+  flex: 1;
+  min-width: 140px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.03);
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 0.82rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--secundaryText);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 20px;
+  border: 1px solid var(--borderStrong);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgba(134, 199, 237, 0.16), rgba(255, 255, 255, 0.03));
+}
+
+.main h3 small {
+  margin-left: 4px;
+  font-family: 'Public Sans', system-ui, sans-serif;
+  font-size: 0.55em;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--secundaryText);
+}
+
+.goal-amount {
+  margin-top: 2px;
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 0.8rem;
+  color: var(--secundaryText);
+}
+
+.main h4 {
+  margin-bottom: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--secundaryText);
+}
+
+.main h3 {
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: clamp(1.6rem, 7vw, 2.1rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: var(--textTitle);
+}
+
+.goal > h4,
+.lastMovement__header h4 {
+  margin: 0 0 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--secundaryText);
+}
+
+.lastMovement__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lastMovement__header h4 {
+  margin: 0;
+}
+
+.link-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--textLink);
+  white-space: nowrap;
+}
+
+.link-more i {
+  font-size: 0.68rem;
+}
+
+.link-more:hover {
+  color: var(--primaryText);
+}
+
+.mainGoal,
+.lastMovement {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.035);
+}
+
+.lastMovement {
+  margin-bottom: 4px;
+}
+
+.mainGoal h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--textTitle);
+}
+
+.mainGoal .containerBar {
+  margin-top: 10px;
+}
+
+.mainGoal {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.mainGoal:hover {
+  border-color: var(--borderStrong);
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.containerLastMovement {
+  display: flex;
+  flex-direction: column;
+}
+
+.containerLastMovement .card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 2px;
+  border-bottom: 1px solid var(--border);
+}
+
+.containerLastMovement .card:last-child {
+  border-bottom: 0;
+}
+
+.containerLastMovement .description {
+  min-width: 0;
+}
+
+.containerLastMovement .description h4:first-child {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--textTitle);
+}
+
+.containerLastMovement .description h4:last-child {
+  font-size: 0.76rem;
+  font-weight: 400;
+  color: var(--secundaryText);
+}
+
+.containerLastMovement .bill h4 {
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--primaryText);
+  white-space: nowrap;
+}

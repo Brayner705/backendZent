@@ -1,0 +1,256 @@
+@if (isLoading) {
+  <app-status-load></app-status-load>
+}
+
+<section class="debts">
+  <h1>Deudas</h1>
+
+  <nav class="section-tabs" aria-label="Deudas y préstamos">
+    <a routerLink="/debts" routerLinkActive="active" ariaCurrentWhenActive="page">Deudas</a>
+    <a routerLink="/for-charge" routerLinkActive="active" ariaCurrentWhenActive="page">Préstamos</a>
+  </nav>
+
+  @switch (displayDebts) {
+    @case (1) {
+      <button type="button" class="add-btn" (click)="openDebtsForm()">
+        <i class="fa-solid fa-circle-plus" aria-hidden="true"></i>
+        Nueva deuda
+      </button>
+
+      <div class="Debts">
+        <h4>Deudas activas</h4>
+
+        @for (debt of allDebts; track debt._id) {
+          <div class="entry-card">
+            <button
+              type="button"
+              class="entry-card__body"
+              [attr.aria-label]="
+                'Deuda ' +
+                debt.nameDebts +
+                ', ' +
+                debt.percentagePaid +
+                '% pagada, abrir para registrar abono'
+              "
+              (click)="openDebts(debt._id)"
+            >
+              <span class="entry-title">{{ debt.nameDebts }}</span>
+              <span class="entry-meta">
+                {{ debt.percentagePaid }}% pagado · {{ debt.totalPaid | number: '1.2-2' }} de
+                {{ debt.saveDebtTotal | number: '1.2-2' }}
+                {{ currency.symbol(debt.currency) }}
+              </span>
+              <span class="containerBar" aria-hidden="true">
+                <span class="fillBar" [style.width.%]="debt.percentagePaid">
+                  {{ debt.percentagePaid }}%
+                </span>
+              </span>
+            </button>
+
+            <div class="entry-card__actions">
+              <button
+                type="button"
+                class="icon-btn"
+                [attr.aria-label]="'Editar deuda ' + debt.nameDebts"
+                (click)="openEditDebt(debt)"
+              >
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
+                class="icon-btn icon-btn--danger"
+                [attr.aria-label]="'Eliminar deuda ' + debt.nameDebts"
+                (click)="askDeleteDebt(debt)"
+              >
+                <i class="fa-solid fa-trash" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    @case (2) {
+      <div
+        class="DebtsDisplay dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="debt-form-title"
+        tabindex="-1"
+        appModal
+        (appModalClose)="closeDebtsForm()"
+      >
+        <button
+          type="button"
+          class="icon-btn modal-close"
+          aria-label="Cerrar formulario de deuda"
+          (click)="closeDebtsForm()"
+        >
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+
+        <h3 id="debt-form-title">{{ editingDebtId ? 'Editar deuda' : 'Nueva deuda' }}</h3>
+
+        <form [formGroup]="DebtsForm" (ngSubmit)="saveDebts()" novalidate>
+          <label class="field">
+            <span class="field__label">Nombre de la deuda</span>
+            <input type="text" formControlName="nameDebts" placeholder="Ej. Tarjeta de crédito" />
+          </label>
+
+          <label class="field">
+            <span class="field__label">Moneda</span>
+            <select formControlName="currency">
+              @for (option of currency.options; track option.code) {
+                <option [ngValue]="option.code">{{ option.name }} ({{ option.symbol }})</option>
+              }
+            </select>
+          </label>
+
+          <label class="field">
+            <span class="field__label">
+              Monto ({{ currency.symbol(DebtsForm.controls.currency.value) }})
+            </span>
+            <input
+              type="text"
+              formControlName="totalDebt"
+              inputmode="decimal"
+              placeholder="0,00"
+              mask="separator.2"
+              thousandSeparator="."
+              decimalMarker=","
+            />
+          </label>
+
+          <label class="field">
+            <span class="field__label">Interés</span>
+            <select formControlName="interestOption">
+              <option [ngValue]="0">Sin interés</option>
+              <option [ngValue]="1">Con interés</option>
+            </select>
+          </label>
+
+          @if (typeDebts) {
+            <label class="field">
+              <span class="field__label">Porcentaje de interés</span>
+              <input
+                type="text"
+                formControlName="percentageInterest"
+                inputmode="decimal"
+                placeholder="Ej. 10"
+              />
+            </label>
+          }
+
+          <button type="submit" class="btn btn--primary" [disabled]="isLoading">
+            @if (isLoading) {
+              <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+            }
+            {{ editingDebtId ? 'Guardar cambios' : 'Guardar deuda' }}
+          </button>
+        </form>
+      </div>
+    }
+
+    @case (3) {
+      <div
+        class="DebtsDisplay dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="debt-pay-title"
+        tabindex="-1"
+        appModal
+        (appModalClose)="closeDebt()"
+      >
+        <button
+          type="button"
+          class="icon-btn modal-close"
+          aria-label="Cerrar detalle de deuda"
+          (click)="closeDebt()"
+        >
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+
+        <h3 id="debt-pay-title">{{ nameDebt }}</h3>
+
+        <div class="displayDebts">
+          <h4>
+            Deuda original:
+            <b class="amount"
+              >{{ totalOriginal | number: '1.2-2' }} {{ currency.symbol(selectedCurrency) }}</b
+            >
+          </h4>
+          <h4>
+            Pagado:
+            <b class="amount"
+              >{{ totalPaid | number: '1.2-2' }} {{ currency.symbol(selectedCurrency) }}</b
+            >
+          </h4>
+          <h4>
+            Pendiente:
+            <b class="amount"
+              >{{ totalDebt | number: '1.2-2' }} {{ currency.symbol(selectedCurrency) }}</b
+            >
+          </h4>
+        </div>
+
+        <div class="containerBar" aria-hidden="true">
+          <div class="fillBar" [style.width.%]="porcentaje">{{ porcentaje }}%</div>
+        </div>
+
+        <hr class="line" />
+
+        <h3>Registrar abono</h3>
+
+        <form [formGroup]="updateDebt" (ngSubmit)="updateDebts()" novalidate>
+          <label class="field">
+            <span class="field__label"
+              >Monto a pagar ({{ currency.symbol(selectedCurrency) }})</span
+            >
+            <input
+              type="text"
+              formControlName="amountPaid"
+              inputmode="decimal"
+              placeholder="0,00"
+              mask="separator.2"
+              thousandSeparator="."
+              decimalMarker=","
+            />
+          </label>
+
+          <button type="submit" class="btn btn--primary" [disabled]="isLoading">
+            @if (isLoading) {
+              <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+            }
+            Actualizar deuda
+          </button>
+        </form>
+      </div>
+    }
+
+    @case (4) {
+      <app-confirm-dialog
+        title="Eliminar deuda"
+        [message]="
+          '¿Seguro que quieres eliminar la deuda ' +
+          (selectedDebt?.nameDebts ?? '') +
+          '? Esta acción no se puede deshacer.'
+        "
+        (confirmed)="confirmDeleteDebt()"
+        (cancelled)="cancelDeleteDebt()"
+      ></app-confirm-dialog>
+    }
+
+    @case (0) {
+      <button type="button" class="add-btn" (click)="openDebtsForm()">
+        <i class="fa-solid fa-circle-plus" aria-hidden="true"></i>
+        Nueva deuda
+      </button>
+
+      <div class="empty-state">
+        <i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i>
+        <h2>No hay deudas activas</h2>
+        <p>Cuando registres una deuda podrás seguir su progreso aquí.</p>
+      </div>
+    }
+  }
+</section>

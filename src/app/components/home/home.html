@@ -1,0 +1,50 @@
+<section class="home">
+  <header class="home__topbar">
+    <div class="brand">
+      <span class="brand__mark" aria-hidden="true">Z</span>
+      <span class="brand__name">Zent</span>
+    </div>
+
+    <div class="rates" aria-label="Tasas de cambio del día">
+      <span class="rate">
+        <span class="rate__label">BCV</span>
+        <strong class="amount"> {{ bcvPrice() ? (bcvPrice() | number: '1.2-2') : '—' }} Bs </strong>
+      </span>
+      <span class="rate">
+        <span class="rate__label">Paralelo</span>
+        <strong class="amount">
+          {{ paraleloPrice() ? (paraleloPrice() | number: '1.2-2') : '—' }} Bs
+        </strong>
+      </span>
+    </div>
+  </header>
+
+  <main class="home__main">
+    <p class="eyebrow">Finanzas personales</p>
+    <h1>Toma el control de tu dinero.</h1>
+    <p class="lead">
+      Organiza tus ingresos, gastos, deudas y metas de ahorro en un solo lugar. Sin hojas de
+      cálculo, sin sorpresas a fin de mes.
+    </p>
+
+    <ul class="features">
+      <li>
+        <i class="fa-solid fa-arrow-trend-up" aria-hidden="true"></i>
+        <span>Ingresos y gastos al día</span>
+      </li>
+      <li>
+        <i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i>
+        <span>Deudas y préstamos bajo control</span>
+      </li>
+      <li>
+        <i class="fa-solid fa-piggy-bank" aria-hidden="true"></i>
+        <span>Metas de ahorro con progreso</span>
+      </li>
+    </ul>
+
+    <div class="actions">
+      <a class="btn btn--primary" routerLink="record">Crear cuenta</a>
+      <a class="btn btn--ghost" routerLink="login">Entrar</a>
+    </div>
+  </main>
+</section>

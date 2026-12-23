@@ -1,0 +1,100 @@
+<nav class="nav" aria-label="Navegación principal">
+  <a class="item" routerLink="/dashboard" routerLinkActive="active" ariaCurrentWhenActive="page">
+    <i class="fa-solid fa-house" aria-hidden="true"></i>
+    <span class="item__label">Inicio</span>
+  </a>
+
+  <a class="item" routerLink="/history" routerLinkActive="active" ariaCurrentWhenActive="page">
+    <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
+    <span class="item__label">Historial</span>
+  </a>
+
+  <button
+    type="button"
+    class="item item--register"
+    [attr.aria-expanded]="registerOpen()"
+    aria-haspopup="dialog"
+    aria-controls="register-sheet"
+    aria-label="Registrar ingreso o gasto"
+    (click)="toggleRegister()"
+  >
+    <span class="register-fab" aria-hidden="true">
+      <i class="fa-solid fa-plus"></i>
+    </span>
+    <span class="item__label">Registrar</span>
+  </button>
+
+  <a
+    class="item"
+    routerLink="/debts"
+    [class.active]="isDebtSection()"
+    [attr.aria-current]="isDebtSection() ? 'page' : null"
+  >
+    <i class="fa-solid fa-file-invoice-dollar" aria-hidden="true"></i>
+    <span class="item__label">Deudas</span>
+  </a>
+
+  <a class="item" routerLink="/goal" routerLinkActive="active" ariaCurrentWhenActive="page">
+    <i class="fa-solid fa-piggy-bank" aria-hidden="true"></i>
+    <span class="item__label">Ahorros</span>
+  </a>
+</nav>
+
+@if (registerOpen()) {
+  <div class="sheet-backdrop" aria-hidden="true" (click)="closeRegister()"></div>
+
+  <div
+    class="register-sheet"
+    id="register-sheet"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="register-sheet-title"
+    tabindex="-1"
+    appModal
+    (appModalClose)="closeRegister()"
+  >
+    <div class="sheet-handle" aria-hidden="true"></div>
+
+    <header class="sheet-header">
+      <div>
+        <h2 id="register-sheet-title">Registrar movimiento</h2>
+        <p>Elige qué quieres registrar.</p>
+      </div>
+      <button type="button" class="icon-btn" aria-label="Cerrar menú" (click)="closeRegister()">
+        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="register-options">
+      <a
+        class="register-option register-option--income"
+        routerLink="/income"
+        [queryParams]="{ nuevo: 1 }"
+        (click)="closeRegister()"
+      >
+        <span class="register-option__icon" aria-hidden="true">
+          <i class="fa-solid fa-arrow-trend-up"></i>
+        </span>
+        <span class="register-option__copy">
+          <strong>Ingreso</strong>
+          <small>Dinero que entra a tus cuentas</small>
+        </span>
+      </a>
+
+      <a
+        class="register-option register-option--spent"
+        routerLink="/bills"
+        [queryParams]="{ nuevo: 1 }"
+        (click)="closeRegister()"
+      >
+        <span class="register-option__icon" aria-hidden="true">
+          <i class="fa-solid fa-arrow-trend-down"></i>
+        </span>
+        <span class="register-option__copy">
+          <strong>Gasto</strong>
+          <small>Dinero que sale de tus cuentas</small>
+        </span>
+      </a>
+    </div>
+  </div>
+}

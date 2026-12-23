@@ -1,0 +1,89 @@
+@if (isloading) {
+  <app-status-load></app-status-load>
+}
+
+<section class="dashboard">
+  <div class="headerDashboard">
+    <h1>Hola, {{ username }}</h1>
+    <a
+      class="profile-avatar"
+      routerLink="/profile"
+      [attr.aria-label]="'Abrir perfil de ' + (username || 'usuario')"
+      title="Perfil"
+    >
+      {{ initial }}
+    </a>
+  </div>
+
+  <div class="dolarPrice">
+    <h3>BCV: {{ bcvPrice() | number: '1.2-2' }} Bs</h3>
+    <h3>Paralelo: {{ paraleloPrice() | number: '1.2-2' }} Bs</h3>
+  </div>
+
+  <div class="main">
+    <h4>Saldos</h4>
+    @for (entry of balanceEntries(); track entry.code) {
+      <h3>
+        {{ entry.value | number: '1.2-2' }}
+        <small>{{ currency.symbol(entry.code) }}</small>
+      </h3>
+    }
+  </div>
+
+  <div class="goal">
+    <h4>Metas de ahorro</h4>
+    <a class="mainGoal" routerLink="/goal" aria-label="Ver metas de ahorro">
+      <h3>{{ goal()?.nameGoal || 'No hay metas establecidas' }}</h3>
+      @if (goal(); as goalData) {
+        @if (goalData.nameGoal) {
+          <p class="goal-amount">
+            {{ goalData.totalSaved | number: '1.2-2' }} /
+            {{ goalData.totalGoal | number: '1.2-2' }}
+            {{ currency.symbol(goalData.currency) }}
+          </p>
+        }
+      }
+      <div class="containerBar" aria-hidden="true">
+        <div class="fillBar" [style.width.%]="goal()?.percentage ?? 0">
+          {{ goal()?.percentage ?? 0 }}%
+        </div>
+      </div>
+    </a>
+  </div>
+
+  <div class="lastMovement">
+    <div class="lastMovement__header">
+      <h4>Últimos movimientos</h4>
+      <a routerLink="/history" class="link-more">
+        Ver historial
+        <i class="fa-solid fa-arrow-right" aria-hidden="true"></i>
+      </a>
+    </div>
+
+    @if (existHistory) {
+      <div class="containerLastMovement">
+        @for (history of histories; track history._id) {
+          <div class="card">
+            <div class="description">
+              <h4>
+                {{ history.nameMovement }} ({{
+                  history.typeOperation === 'Income' ? 'Ingreso' : 'Gasto'
+                }})
+              </h4>
+              <h4>{{ history.createdAt | date: 'd MMMM, y' }}</h4>
+            </div>
+            <div class="bill">
+              <h4>{{ history.money | number: '1.2-2' }} {{ currency.symbol(history.currency) }}</h4>
+            </div>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="empty-state">
+        <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+        <h2>No hay movimientos aún</h2>
+        <p>Cuando registres un ingreso o un gasto aparecerá aquí.</p>
+      </div>
+    }
+  </div>
+</section>
