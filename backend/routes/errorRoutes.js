@@ -24,12 +24,12 @@ router.post('/report', async (req, res) => {
     userAgent: cleanText(body.userAgent, 300),
   };
 
-  await sendTelegramError(
+  const result = await sendTelegramError(
     formatClientErrorReport(payload),
     `client:${payload.context}:${payload.message}`,
   );
 
-  return res.status(202).json({ status: 'ok' });
+  return res.status(202).json({ status: 'ok', forwarded: Boolean(result.ok) });
 });
 
 export default router;

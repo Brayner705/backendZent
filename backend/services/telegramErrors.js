@@ -135,6 +135,9 @@ export const sendTelegramError = async (text, dedupeKey = text) => {
   const { token, errorsChatId } = getTelegramErrorsConfig();
 
   if (!token || !errorsChatId) {
+    baseConsoleError(
+      '[telegram-errors] Faltan TOKENTELEGRAM o ERRORS_ID en el entorno; no se envió el error.',
+    );
     return { ok: false, skipped: true };
   }
 
