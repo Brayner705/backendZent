@@ -21,12 +21,37 @@
   </div>
 
   <div class="main">
-    <h4>Saldos</h4>
-    @for (entry of balanceEntries(); track entry.code) {
-      <h3>
-        {{ entry.value | number: '1.2-2' }}
-        <small>{{ currency.symbol(entry.code) }}</small>
-      </h3>
+    <div class="main__header">
+      <h4>Saldo principal</h4>
+      <div class="currency-switch" role="group" aria-label="Elegir moneda principal">
+        @for (option of currency.primaryOptions; track option.code) {
+          <button
+            type="button"
+            class="currency-switch__btn"
+            [class.active]="currency.selected() === option.code"
+            [attr.aria-pressed]="currency.selected() === option.code"
+            [disabled]="isChangingCurrency()"
+            (click)="changePrimaryCurrency(option.code)"
+          >
+            {{ option.symbol }} {{ option.name }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <h3 class="main__balance">
+      {{ mainBalance() | number: '1.2-2' }}
+      <small>{{ currency.symbol(currency.selected()) }}</small>
+    </h3>
+
+    @if (penBalance() !== 0) {
+      <p class="main__secondary">Soles: {{ penBalance() | number: '1.2-2' }} <small>S/</small></p>
+    }
+
+    @if (isChangingCurrency()) {
+      <p class="main__status" role="status" aria-live="polite">
+        Convirtiendo saldos con la tasa BCV del día…
+      </p>
     }
   </div>
 

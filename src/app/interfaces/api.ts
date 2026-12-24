@@ -1,4 +1,5 @@
 import type { CurrencyBalances, CurrencyTotals, CurrencyWeeks } from './currency';
+import type { PrimaryCurrencyCode } from '../services/currency';
 import type { Debt } from './debts';
 import type { Goal } from './goal';
 import type { HistoryEntry } from './history';
@@ -25,6 +26,7 @@ export interface RegisterResponse {
 
 export interface DashboardResponse {
   balances: CurrencyBalances;
+  primaryCurrency?: PrimaryCurrencyCode;
   username: string;
   lastHistory: HistoryEntry[];
   goal: Goal;
@@ -40,6 +42,13 @@ export interface ProfileResponse {
   username: string;
   createdAt?: string;
   balanceSettings: BalanceSettings;
+  preferredCurrency?: PrimaryCurrencyCode;
+}
+
+export interface PrimaryCurrencyResponse {
+  message: string;
+  primaryCurrency: PrimaryCurrencyCode;
+  preferredCurrency?: PrimaryCurrencyCode;
 }
 
 export interface BalanceSettingsResponse {

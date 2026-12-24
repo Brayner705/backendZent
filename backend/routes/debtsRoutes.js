@@ -22,6 +22,7 @@ import {
   primaryCurrency,
 } from '../utils/currency.js';
 import { ensureBalanceSettings } from '../utils/balanceSettings.js';
+import { convertOperationAmount } from '../utils/primaryCurrency.js';
 
 const router = express.Router();
 
@@ -48,16 +49,23 @@ router.post('/', async (req, res) => {
 
   try {
     const { name, principal, interestPct, hasInterest, currency } = parseDebtPayload(req.body);
+    const user = await User.findById(userId).select('preferredCurrency');
+
+    if (!user) {
+      return res.status(404).json({ message: 'Usuario no encontrado', status: 'error' });
+    }
+
+    const stored = await convertOperationAmount(user, principal, currency);
 
     const newDebt = new Debts({
       user_id: userId,
       nameDebts: name,
-      totalDebt: round2(principal * (1 + (hasInterest ? interestPct : 0) / 100)),
+      totalDebt: round2(stored.amount * (1 + (hasInterest ? interestPct : 0) / 100)),
       interest: hasInterest ? 1 : 0,
       percentageInterest: hasInterest ? interestPct : 0,
-      saveDebtTotal: principal,
+      saveDebtTotal: stored.amount,
       percentagePaid: 0,
-      currency,
+      currency: stored.currency,
     });
 
     await newDebt.save();
@@ -191,7 +199,13 @@ router.put('/:id', async (req, res) => {
 
   try {
     const { name, principal, interestPct, hasInterest, currency } = parseDebtPayload(req.body);
+    const user = await User.findById(userId).select('preferredCurrency');
 
+    if (!user) {
+      return res.status(404).json({ message: 'Usuario no encontrado', status: 'error' });
+    }
+
+    const stored = await convertOperationAmount(user, principal, currency);
     const debt = await Debts.findOne({ _id: id, user_id: userId });
 
     if (!debt) {
@@ -200,14 +214,14 @@ router.put('/:id', async (req, res) => {
 
     const paid = round2(Number(debt.totalPaid) || 0);
 
-    if (paid > 0 && currency !== debt.currency) {
+    if (paid > 0 && stored.currency !== (debt.currency || 'VES')) {
       return res.status(400).json({
         message: 'No puedes cambiar la moneda de una deuda con pagos registrados',
         status: 'error',
       });
     }
 
-    const newInitial = round2(principal * (1 + (hasInterest ? interestPct : 0) / 100));
+    const newInitial = round2(stored.amount * (1 + (hasInterest ? interestPct : 0) / 100));
 
     if (paid > newInitial) {
       return res.status(400).json({
@@ -219,14 +233,14 @@ router.put('/:id', async (req, res) => {
     const remaining = round2(newInitial - paid);
 
     debt.nameDebts = name;
-    debt.saveDebtTotal = principal;
+    debt.saveDebtTotal = stored.amount;
     debt.interest = hasInterest ? 1 : 0;
     debt.percentageInterest = hasInterest ? interestPct : 0;
-    debt.currency = currency;
+    debt.currency = stored.currency;
     debt.totalDebt = remaining;
     debt.percentagePaid = hasInterest
-      ? percentage(subtractAmount(principal, remaining), principal)
-      : percentage(paid, principal);
+      ? percentage(subtractAmount(stored.amount, remaining), stored.amount)
+      : percentage(paid, stored.amount);
 
     await debt.save();
 

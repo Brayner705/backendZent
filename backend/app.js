@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { requireAuth } from './auth.js';
+import { ensurePrimaryCurrencyReady } from './utils/primaryCurrency.js';
 import incomeRoutes from './routes/incomeRoutes.js';
 import loginRoutes from './routes/loginRoutes.js';
 import registerRouter from './routes/registerRoutes.js';
@@ -95,14 +96,16 @@ app.use('/exchange-rate', exchangeRateRoutes);
 app.use('/health', healthRoutes);
 app.use('/tasks', taskRoutes);
 
-// Todo lo que sigue requiere un token válido.
-app.use('/income', requireAuth, incomeRoutes);
-app.use('/spent', requireAuth, spentRoutes);
-app.use('/history', requireAuth, historyRoutes);
-app.use('/debts', requireAuth, debtsRoutes);
-app.use('/loand', requireAuth, loandRouter);
-app.use('/goal', requireAuth, goalRouter);
-app.use('/profile', requireAuth, profileRoutes);
+// Todo lo que sigue requiere un token válido y la moneda principal consolidada.
+const protectedRoute = [requireAuth, ensurePrimaryCurrencyReady];
+
+app.use('/income', ...protectedRoute, incomeRoutes);
+app.use('/spent', ...protectedRoute, spentRoutes);
+app.use('/history', ...protectedRoute, historyRoutes);
+app.use('/debts', ...protectedRoute, debtsRoutes);
+app.use('/loand', ...protectedRoute, loandRouter);
+app.use('/goal', ...protectedRoute, goalRouter);
+app.use('/profile', ...protectedRoute, profileRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Ruta no encontrada', status: 'false' });

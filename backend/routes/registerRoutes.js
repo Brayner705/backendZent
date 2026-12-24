@@ -27,7 +27,12 @@ router.post('/user/record', async (req, res) => {
   }
 
   try {
-    const newUser = new User({ username: normalizedUsername, password, currencyVersion: 1 });
+    const newUser = new User({
+      username: normalizedUsername,
+      password,
+      currencyVersion: 1,
+      primaryCurrencyVersion: 1,
+    });
     const userSave = await newUser.save();
 
     // Cada usuario necesita su documento de gastos.

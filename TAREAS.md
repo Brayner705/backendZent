@@ -205,3 +205,10 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se pued
 - [x] **Telegram utils**: `createErrorsBot()` disponible en `telegram/botTelegram.mjs`; `backend/.env.example` documenta `TOKENTELEGRAM` y `ERRORS_ID`.
 - [x] Validación: prueba real de `POST /errors/report` (**202**), verificación con stub del hook de backend, deduplicación, destinatarios separados, backend **33/33**, `pnpm lint` OK y `pnpm build` OK.
 - [!] **Configurar en Vercel** las variables `TOKENTELEGRAM`, `CHAT_ID_TELEGRAM` y `ERRORS_ID` para que los errores del backend desplegado lleguen al grupo.
+
+## ✅ Fase 11 — Moneda principal consolidada y conversión BCV (hecha y validada)
+
+- [x] **Moneda principal por usuario** (`preferredCurrency`, solo `VES` o `USD`): todo ingreso, gasto, deuda, préstamo, meta e historial se convierte automáticamente con la tasa **BCV del día** y se consolida en la moneda principal. Al registrar en otra moneda convertible se convierte antes de sumar/restar; `PEN` se conserva separado.
+- [x] **Cambio de moneda principal**: `PUT /profile/primary-currency` consolida saldos, semanas, metas, deudas, préstamos, historial activo y archivado a la moneda elegida en una transacción; `npm run migrate:primary` y migración perezosa por usuario para datos anteriores.
+- [x] **UI**: selector grande **Bs / $** en el tablero con el saldo principal destacado; moneda principal sincronizada en Perfil; las operaciones muestran aviso de conversión automática cuando se registran en la otra moneda.
+- [x] Validación: integración local de conversión/migración **45/45 OK** (ingresos, gastos, metas, deudas, préstamos, cambio VES↔USD, PEN separado y migración legada), backend **37/37**, `pnpm lint` OK, `pnpm build` OK y **Karma 14/14**.

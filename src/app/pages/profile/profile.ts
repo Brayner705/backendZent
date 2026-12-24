@@ -2,7 +2,7 @@ import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { CurrencyService } from '../../services/currency';
+import { CurrencyService, type PrimaryCurrencyCode } from '../../services/currency';
 import { CacheService } from '../../services/cache';
 import { ProfileService } from '../../services/profile';
 import { SessionService } from '../../services/session';
@@ -11,7 +11,6 @@ import { ToastService } from '../../services/toast';
 import { contrastRatio, MIN_CONTRAST } from '../../utils/contrast';
 import { StatusLoad } from '../../components/status-load/status-load';
 import { ConfirmDialogComponent } from '../../components/confirm-dialog/confirm-dialog';
-import type { CurrencyCode } from '../../interfaces/currency';
 import type { BalanceSettings, DashboardResponse, ProfileResponse } from '../../interfaces/api';
 
 const DEFAULT_BALANCE_SETTINGS: BalanceSettings = {
@@ -41,6 +40,7 @@ export class Profile implements OnInit, OnDestroy {
   readonly isLoading = signal(false);
   readonly isResetting = signal(false);
   readonly isSavingBalance = signal(false);
+  readonly isSavingCurrency = signal(false);
   readonly confirmReset = signal(false);
   readonly username = signal('');
   readonly createdAt = signal<string | null>(null);
@@ -93,6 +93,10 @@ export class Profile implements OnInit, OnDestroy {
         ? { ...DEFAULT_BALANCE_SETTINGS, ...data.balanceSettings }
         : { ...DEFAULT_BALANCE_SETTINGS },
     );
+
+    if (data.preferredCurrency) {
+      this.currency.applyPrimaryCurrency(data.preferredCurrency);
+    }
   }
 
   toggleBalance(key: keyof BalanceSettings, event: Event) {
@@ -149,8 +153,34 @@ export class Profile implements OnInit, OnDestroy {
     this.previewTheme();
   }
 
-  selectCurrency(code: CurrencyCode) {
-    this.currency.setSelected(code);
+  selectCurrency(code: PrimaryCurrencyCode) {
+    if (this.isSavingCurrency() || code === this.currency.selected()) return;
+
+    const previous = this.currency.selected();
+    this.currency.applyPrimaryCurrency(code);
+    this.isSavingCurrency.set(true);
+
+    this.profileService.updatePrimaryCurrency(code).subscribe({
+      next: (data) => {
+        const next = data.primaryCurrency ?? code;
+        this.currency.applyPrimaryCurrency(next);
+        this.cache.clearUser();
+        this.cache.set(PROFILE_CACHE_KEY, {
+          username: this.username(),
+          createdAt: this.createdAt() ?? undefined,
+          balanceSettings: this.balanceSettings(),
+          preferredCurrency: next,
+        } satisfies ProfileResponse);
+        this.isSavingCurrency.set(false);
+        this.toast.success(`Moneda principal: ${this.currency.name(next)}.`);
+      },
+      error: (err) => {
+        this.currency.applyPrimaryCurrency(previous);
+        console.error('No se pudo cambiar la moneda principal: ', err);
+        this.isSavingCurrency.set(false);
+        this.toast.error(err.error?.error ?? 'No se pudo cambiar la moneda principal.');
+      },
+    });
   }
 
   saveSettings() {

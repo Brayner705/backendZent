@@ -21,18 +21,24 @@
     </div>
 
     <div class="profile-field">
-      <label class="field__label" for="profile-currency">Moneda por defecto</label>
+      <label class="field__label" for="profile-currency">Moneda principal</label>
       <select
         id="profile-currency"
         [ngModel]="currency.selected()"
+        [disabled]="isSavingCurrency()"
         (ngModelChange)="selectCurrency($event)"
       >
-        @for (option of currency.options; track option.code) {
+        @for (option of currency.primaryOptions; track option.code) {
           <option [ngValue]="option.code">{{ option.name }} ({{ option.symbol }})</option>
         }
       </select>
       <p class="field__hint">
-        Se usa como moneda inicial al registrar ingresos, gastos, deudas, préstamos y metas.
+        @if (isSavingCurrency()) {
+          Convirtiendo saldos con la tasa BCV del día…
+        } @else {
+          Todo el dinero se consolida en esta moneda con la tasa BCV del día. Al cambiarla se
+          convierten saldos, deudas, préstamos, metas e historial.
+        }
       </p>
     </div>
 

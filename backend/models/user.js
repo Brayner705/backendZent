@@ -22,6 +22,10 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: 'VES',
   },
+  primaryCurrencyVersion: {
+    type: Number,
+    default: 0,
+  },
   totalMoney: {
     type: Number,
     default: 0,

@@ -1,6 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 import type { CurrencyCode } from '../interfaces/currency';
 
+export type PrimaryCurrencyCode = 'VES' | 'USD';
+
 export interface CurrencyOption {
   code: CurrencyCode;
   symbol: string;
@@ -24,9 +26,10 @@ const STORED_TO_CODE: Record<string, CurrencyCode> = {
   PEN: 'PEN',
 };
 
-const readStored = (): CurrencyCode => {
+const readStored = (): PrimaryCurrencyCode => {
   try {
-    return STORED_TO_CODE[localStorage.getItem(STORAGE_KEY) ?? ''] ?? 'VES';
+    const stored = localStorage.getItem(STORAGE_KEY) ?? '';
+    return STORED_TO_CODE[stored] === 'USD' ? 'USD' : 'VES';
   } catch {
     return 'VES';
   }
@@ -37,7 +40,11 @@ const readStored = (): CurrencyCode => {
 })
 export class CurrencyService {
   readonly options = CURRENCY_OPTIONS;
-  readonly selected = signal<CurrencyCode>(readStored());
+  readonly primaryOptions = CURRENCY_OPTIONS.filter(
+    (option): option is CurrencyOption & { code: PrimaryCurrencyCode } =>
+      option.code === 'VES' || option.code === 'USD',
+  );
+  readonly selected = signal<PrimaryCurrencyCode>(readStored());
 
   symbol(code: CurrencyCode | string | null | undefined): string {
     return CURRENCY_OPTIONS.find((option) => option.code === code)?.symbol ?? 'Bs';
@@ -47,7 +54,7 @@ export class CurrencyService {
     return CURRENCY_OPTIONS.find((option) => option.code === code)?.name ?? 'Bolívares';
   }
 
-  setSelected(code: CurrencyCode) {
+  setSelected(code: PrimaryCurrencyCode) {
     this.selected.set(code);
 
     try {
@@ -55,5 +62,10 @@ export class CurrencyService {
     } catch {
       // Sin almacenamiento disponible: se mantiene en memoria.
     }
+  }
+
+  /** Sincroniza la moneda principal devuelta por el backend (solo VES o USD). */
+  applyPrimaryCurrency(code: CurrencyCode | string | null | undefined) {
+    this.setSelected(code === 'USD' ? 'USD' : 'VES');
   }
 }

@@ -13,6 +13,7 @@ import {
 } from '../utils/money.js';
 import { ensureUserCurrency, parseCurrency } from '../utils/currency.js';
 import { ensureBalanceSettings } from '../utils/balanceSettings.js';
+import { convertOperationAmount } from '../utils/primaryCurrency.js';
 import { sessionOptions, withSession, withTransaction } from '../utils/transactions.js';
 
 const router = express.Router();
@@ -68,11 +69,16 @@ router.post('/', async (req, res) => {
   }
 
   try {
+    const user = await User.findById(userId).select('preferredCurrency');
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado' });
+
+    const stored = await convertOperationAmount(user, target, currency);
+
     const newGoal = new Goals({
       user_id: userId,
       nameGoal: nameGoal.trim(),
-      totalGoal: target,
-      currency,
+      totalGoal: stored.amount,
+      currency: stored.currency,
     });
 
     await newGoal.save();
@@ -82,6 +88,10 @@ router.post('/', async (req, res) => {
       goals: await listGoals(userId),
     });
   } catch (error) {
+    if (error instanceof HttpError) {
+      return res.status(error.status).json({ message: error.message });
+    }
+
     if (error.code === 11000) {
       return res.status(400).json({ message: 'Ya existe una meta con ese nombre' });
     }
@@ -290,28 +300,32 @@ router.put('/:id', async (req, res) => {
   }
 
   try {
+    const user = await User.findById(userId).select('preferredCurrency');
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado' });
+
+    const stored = await convertOperationAmount(user, target, currency);
     const goal = await Goals.findOne({ _id: id, user_id: userId });
 
     if (!goal) return res.status(404).json({ message: 'No se encontro la meta' });
 
     const saved = round2(Number(goal.totalSaved) || 0);
 
-    if (saved > 0 && currency !== goal.currency) {
+    if (saved > 0 && stored.currency !== (goal.currency || 'VES')) {
       return res.status(400).json({
         message: 'No puedes cambiar la moneda de una meta con ahorros registrados',
       });
     }
 
-    if (saved > target) {
+    if (saved > stored.amount) {
       return res.status(400).json({
         message: 'Lo ahorrado supera el nuevo monto objetivo de la meta',
       });
     }
 
     goal.nameGoal = nameGoal.trim();
-    goal.totalGoal = target;
-    goal.currency = currency;
-    goal.percentage = percentage(saved, target);
+    goal.totalGoal = stored.amount;
+    goal.currency = stored.currency;
+    goal.percentage = percentage(saved, stored.amount);
     await goal.save();
 
     return res.status(200).json({
@@ -320,6 +334,10 @@ router.put('/:id', async (req, res) => {
       goal,
     });
   } catch (error) {
+    if (error instanceof HttpError) {
+      return res.status(error.status).json({ message: error.message });
+    }
+
     if (error.code === 11000) {
       return res.status(400).json({ message: 'Ya existe una meta con ese nombre' });
     }

@@ -164,10 +164,6 @@ export class Income implements OnInit {
         this.cache.clearUser();
         this.cache.set('income', data);
 
-        if (currency !== this.currency.selected()) {
-          this.currency.setSelected(currency);
-        }
-
         this.applySummary(data);
         this.isloading = false;
         this.incomeForm.reset();

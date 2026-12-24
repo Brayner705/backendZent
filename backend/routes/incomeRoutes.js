@@ -12,6 +12,7 @@ import {
   parseCurrency,
   weekTotals,
 } from '../utils/currency.js';
+import { convertOperationAmount } from '../utils/primaryCurrency.js';
 
 const router = express.Router();
 
@@ -47,16 +48,25 @@ router.put('/', async (req, res) => {
 
       ensureUserCurrency(updateUser);
 
-      updateUser.balances[currency] = addAmount(updateUser.balances[currency], amount);
-      updateUser.weeklyIncome = addToWeekMap(updateUser.weeklyIncome, currency, amount);
+      const stored = await convertOperationAmount(updateUser, amount, currency);
+
+      updateUser.balances[stored.currency] = addAmount(
+        updateUser.balances[stored.currency],
+        stored.amount,
+      );
+      updateUser.weeklyIncome = addToWeekMap(
+        updateUser.weeklyIncome,
+        stored.currency,
+        stored.amount,
+      );
       updateUser.markModified('weeklyIncome');
 
       const newHistory = new History({
         user_id: userId,
         nameMovement: nameMovement.trim(),
         typeOperation: 'Income',
-        money: amount,
-        currency,
+        money: stored.amount,
+        currency: stored.currency,
       });
 
       await newHistory.save(sessionOptions(session));

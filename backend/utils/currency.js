@@ -3,6 +3,7 @@ import { addAmount, round2 } from './money.js';
 import { getWeekOfMonthCaracas } from './date.js';
 
 export const CURRENCIES = ['VES', 'USD', 'PEN'];
+export const PRIMARY_CURRENCIES = ['VES', 'USD'];
 export const DEFAULT_CURRENCY = 'VES';
 
 const ALIASES = {
@@ -39,6 +40,29 @@ export const parseCurrency = (value, fallback = DEFAULT_CURRENCY) => {
 
   return code;
 };
+
+/** Las monedas principales consolidadas son solo bolívares y dólares. */
+export const isPrimaryCurrency = (currency) => currency === 'VES' || currency === 'USD';
+
+export const normalizePrimaryCurrency = (value, fallback = DEFAULT_CURRENCY) => {
+  const code = normalizeCurrency(value, fallback);
+  return isPrimaryCurrency(code) ? code : 'VES';
+};
+
+export const parsePrimaryCurrency = (value) => {
+  if (value === undefined || value === null || value === '') {
+    throw new HttpError(400, 'La moneda principal es requerida');
+  }
+
+  const code = parseCurrency(value);
+  if (!isPrimaryCurrency(code)) {
+    throw new HttpError(400, 'La moneda principal debe ser VES o USD');
+  }
+  return code;
+};
+
+/** PEN no tiene tasa en el backend y se mantiene como moneda separada. */
+export const isConvertibleCurrency = (currency) => isPrimaryCurrency(currency);
 
 export const emptyWeeks = () => [0, 0, 0, 0, 0];
 
@@ -95,7 +119,7 @@ export const addToWeekMap = (map, currency, amount) => {
 };
 
 export const primaryCurrency = (user) =>
-  normalizeCurrency(user?.preferredCurrency, DEFAULT_CURRENCY);
+  normalizePrimaryCurrency(user?.preferredCurrency, DEFAULT_CURRENCY);
 
 /**
  * Migración perezosa de usuarios antiguos:

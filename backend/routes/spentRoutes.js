@@ -20,6 +20,7 @@ import {
   primaryCurrency,
   weekTotals,
 } from '../utils/currency.js';
+import { convertOperationAmount } from '../utils/primaryCurrency.js';
 
 const router = expres.Router();
 
@@ -59,8 +60,13 @@ router.post('/', async (req, res) => {
 
       ensureUserCurrency(user);
 
-      user.balances[currency] = subtractAmount(user.balances[currency], amount);
-      user.totalMoneySpent = addAmount(user.totalMoneySpent, amount);
+      const stored = await convertOperationAmount(user, amount, currency);
+
+      user.balances[stored.currency] = subtractAmount(
+        user.balances[stored.currency],
+        stored.amount,
+      );
+      user.totalMoneySpent = addAmount(user.totalMoneySpent, stored.amount);
 
       let spent = await withSession(Spent.findOne({ user_id: userId }), session);
 
@@ -70,14 +76,14 @@ router.post('/', async (req, res) => {
       }
 
       ensureSpentCurrency(spent, primaryCurrency(user));
-      await saveWeekSpent(spent, amount, currency, session);
+      await saveWeekSpent(spent, stored.amount, stored.currency, session);
 
       const newHistory = new History({
         user_id: userId,
         nameMovement: nameSpent.trim(),
         typeOperation: 'Spent',
-        money: amount,
-        currency,
+        money: stored.amount,
+        currency: stored.currency,
       });
 
       await newHistory.save(sessionOptions(session));

@@ -4,7 +4,8 @@ import { requireAuth } from '../auth.js';
 import { User } from '../models/user.js';
 import { History } from '../models/history.js';
 import { Goals } from '../models/goal.js';
-import { ensureUserCurrency, normalizeBalances } from '../utils/currency.js';
+import { ensureUserCurrency, normalizeBalances, primaryCurrency } from '../utils/currency.js';
+import { ensurePrimaryCurrencyReady } from '../utils/primaryCurrency.js';
 
 const router = express.Router();
 
@@ -56,7 +57,7 @@ router.post('/user/login', async (req, res) => {
 });
 
 // Datos del dashboard del usuario autenticado
-router.get('/dashboard', requireAuth, async (req, res) => {
+router.get('/dashboard', requireAuth, ensurePrimaryCurrencyReady, async (req, res) => {
   try {
     const userId = req.userId;
 
@@ -74,6 +75,7 @@ router.get('/dashboard', requireAuth, async (req, res) => {
 
     return res.status(200).json({
       balances: normalizeBalances(user.balances),
+      primaryCurrency: primaryCurrency(user),
       username: user.username,
       lastHistory,
       goal: goal ?? {

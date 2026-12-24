@@ -119,6 +119,15 @@
               thousandSeparator="."
               decimalMarker=","
             />
+            @if (
+              DebtsForm.controls.currency.value !== currency.selected() &&
+              DebtsForm.controls.currency.value !== 'PEN'
+            ) {
+              <span class="field__hint">
+                Se convertirá automáticamente a {{ currency.name(currency.selected()) }} con la tasa
+                BCV del día.
+              </span>
+            }
           </label>
 
           <label class="field">

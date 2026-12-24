@@ -25,9 +25,19 @@ describe('CurrencyService', () => {
 
     expect(service.selected()).toBe('USD');
 
-    service.setSelected('PEN');
+    service.setSelected('VES');
 
-    expect(service.selected()).toBe('PEN');
-    expect(localStorage.getItem('coinSelected')).toBe('PEN');
+    expect(service.selected()).toBe('VES');
+    expect(localStorage.getItem('coinSelected')).toBe('VES');
+  });
+
+  it('solo permite VES o USD como moneda principal', () => {
+    const service = TestBed.inject(CurrencyService);
+
+    service.applyPrimaryCurrency('USD');
+    expect(service.selected()).toBe('USD');
+
+    service.applyPrimaryCurrency('PEN');
+    expect(service.selected()).toBe('VES');
   });
 });

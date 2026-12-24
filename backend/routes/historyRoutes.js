@@ -1,8 +1,10 @@
 import express from 'express';
 import { History } from '../models/history.js';
+import { User } from '../models/user.js';
 import { isPositiveAmount, parseAmount } from '../utils/money.js';
 import { HttpError } from '../utils/httpError.js';
 import { parseCurrency } from '../utils/currency.js';
+import { convertOperationAmount } from '../utils/primaryCurrency.js';
 import { getHistoryForExport, getHistoryPage, toCsv } from '../utils/historyQuery.js';
 
 const router = express.Router();
@@ -29,13 +31,18 @@ router.post('/user', async (req, res) => {
     }
 
     const currency = parseCurrency(req.body.currency);
+    const user = await User.findById(req.userId).select('preferredCurrency');
+
+    if (!user) throw new HttpError(404, 'Usuario no encontrado');
+
+    const stored = await convertOperationAmount(user, amount, currency);
 
     const history = new History({
       user_id: req.userId,
       nameMovement: nameMovement.trim(),
       typeOperation: typeOperation.trim(),
-      money: amount,
-      currency,
+      money: stored.amount,
+      currency: stored.currency,
     });
     const historySave = await history.save();
 

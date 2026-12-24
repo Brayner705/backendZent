@@ -5,7 +5,8 @@ import { priceBCV, priceParalelo } from '../../services/exchange-rate';
 import { SessionService } from '../../services/session';
 import { ToastService } from '../../services/toast';
 import { CacheService } from '../../services/cache';
-import { CurrencyService } from '../../services/currency';
+import { CurrencyService, type PrimaryCurrencyCode } from '../../services/currency';
+import { ProfileService } from '../../services/profile';
 import { StatusLoad } from '../../components/status-load/status-load';
 import type { DashboardResponse } from '../../interfaces/api';
 import type { CurrencyBalances } from '../../interfaces/currency';
@@ -22,10 +23,12 @@ export class Dashboard implements OnInit {
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
   private readonly cache = inject(CacheService);
+  private readonly profileService = inject(ProfileService);
 
   readonly currency = inject(CurrencyService);
 
   isloading = false;
+  readonly isChangingCurrency = signal(false);
 
   bcvPrice = priceBCV;
   paraleloPrice = priceParalelo;
@@ -37,14 +40,8 @@ export class Dashboard implements OnInit {
   readonly balances = signal<CurrencyBalances>({ VES: 0, USD: 0, PEN: 0 });
   readonly goal = signal<Goal | null>(null);
 
-  readonly balanceEntries = computed(() => {
-    const balances = this.balances();
-    const entries = this.currency.options
-      .filter((option) => (balances[option.code] ?? 0) !== 0)
-      .map((option) => ({ code: option.code, value: balances[option.code] }));
-
-    return entries.length ? entries : [{ code: this.currency.selected(), value: 0 }];
-  });
+  readonly mainBalance = computed(() => this.balances()[this.currency.selected()] ?? 0);
+  readonly penBalance = computed(() => this.balances().PEN ?? 0);
 
   get initial(): string {
     const name = this.username.trim();
@@ -52,6 +49,10 @@ export class Dashboard implements OnInit {
   }
 
   private applyDashboard(data: DashboardResponse) {
+    if (data.primaryCurrency) {
+      this.currency.applyPrimaryCurrency(data.primaryCurrency);
+    }
+
     this.balances.set(
       data.balances ?? {
         VES: 0,
@@ -88,6 +89,39 @@ export class Dashboard implements OnInit {
           this.toast.error('No se pudieron cargar los datos del tablero.');
         }
         this.isloading = false;
+      },
+    });
+  }
+
+  changePrimaryCurrency(code: PrimaryCurrencyCode) {
+    if (this.isChangingCurrency() || code === this.currency.selected()) return;
+
+    this.isChangingCurrency.set(true);
+
+    this.profileService.updatePrimaryCurrency(code).subscribe({
+      next: (data) => {
+        const next = data.primaryCurrency ?? code;
+        this.currency.applyPrimaryCurrency(next);
+        this.cache.clearUser();
+
+        this.session.getDashboard().subscribe({
+          next: (dashboard) => {
+            this.applyDashboard(dashboard);
+            this.cache.set('dashboard', dashboard);
+            this.isChangingCurrency.set(false);
+            this.toast.success(`Moneda principal: ${this.currency.name(next)}.`);
+          },
+          error: (err) => {
+            console.error('No se pudo recargar el tablero: ', err);
+            this.isChangingCurrency.set(false);
+            this.toast.success(`Moneda principal: ${this.currency.name(next)}.`);
+          },
+        });
+      },
+      error: (err) => {
+        console.error('No se pudo cambiar la moneda principal: ', err);
+        this.toast.error(err.error?.error ?? 'No se pudo cambiar la moneda principal.');
+        this.isChangingCurrency.set(false);
       },
     });
   }

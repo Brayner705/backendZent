@@ -4,9 +4,11 @@ import { environment } from '../../environments/environment';
 import type {
   BalanceSettings,
   BalanceSettingsResponse,
+  PrimaryCurrencyResponse,
   ProfileResponse,
   ResetResponse,
 } from '../interfaces/api';
+import type { PrimaryCurrencyCode } from '../services/currency';
 
 @Injectable({
   providedIn: 'root',
@@ -21,6 +23,10 @@ export class ProfileService {
 
   updateBalanceSettings(settings: BalanceSettings) {
     return this.http.put<BalanceSettingsResponse>(`${this.url}/balance-settings`, settings);
+  }
+
+  updatePrimaryCurrency(currency: PrimaryCurrencyCode) {
+    return this.http.put<PrimaryCurrencyResponse>(`${this.url}/primary-currency`, { currency });
   }
 
   resetApp() {

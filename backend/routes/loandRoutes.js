@@ -16,6 +16,7 @@ import { HttpError } from '../utils/httpError.js';
 import { sessionOptions, withSession, withTransaction } from '../utils/transactions.js';
 import { ensureUserCurrency, parseCurrency } from '../utils/currency.js';
 import { ensureBalanceSettings } from '../utils/balanceSettings.js';
+import { convertOperationAmount } from '../utils/primaryCurrency.js';
 
 const router = express.Router();
 
@@ -91,12 +92,19 @@ router.post('/', async (req, res) => {
         .json({ message: 'Ya existe un préstamo con ese nombre para este usuario' });
     }
 
+    const user = await User.findById(userId).select('preferredCurrency');
+    if (!user) {
+      return res.status(404).json({ message: 'Usuario no encontrado' });
+    }
+
+    const stored = await convertOperationAmount(user, amount, currency);
+
     const newLoand = new Loans({
       user_id: userId,
       nameLoand: normalizedName,
-      totalLoanded: amount,
+      totalLoanded: stored.amount,
       typeLoand: typeLoand.trim(),
-      currency,
+      currency: stored.currency,
     });
 
     await newLoand.save();
@@ -273,19 +281,25 @@ router.put('/:id', async (req, res) => {
   const normalizedName = nameLoand.trim();
 
   try {
+    const user = await User.findById(userId).select('preferredCurrency');
+    if (!user) {
+      return res.status(404).json({ message: 'Usuario no encontrado' });
+    }
+
+    const stored = await convertOperationAmount(user, amount, currency);
     const loan = await Loans.findOne({ _id: id, user_id: userId });
 
     if (!loan) return res.status(404).json({ message: 'Préstamo no encontrado' });
 
     const paid = round2(Number(loan.totalPaid) || 0);
 
-    if (paid > 0 && currency !== loan.currency) {
+    if (paid > 0 && stored.currency !== (loan.currency || 'VES')) {
       return res.status(400).json({
         message: 'No puedes cambiar la moneda de un préstamo con abonos registrados',
       });
     }
 
-    if (paid > amount) {
+    if (paid > stored.amount) {
       return res.status(400).json({
         message: 'Los abonos registrados superan el nuevo monto del préstamo',
       });
@@ -304,10 +318,10 @@ router.put('/:id', async (req, res) => {
     }
 
     loan.nameLoand = normalizedName;
-    loan.totalLoanded = amount;
+    loan.totalLoanded = stored.amount;
     loan.typeLoand = typeLoand.trim();
-    loan.currency = currency;
-    loan.percentage = percentage(paid, amount);
+    loan.currency = stored.currency;
+    loan.percentage = percentage(paid, stored.amount);
 
     await loan.save();
 

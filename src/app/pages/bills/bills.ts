@@ -151,10 +151,6 @@ export class Bills implements OnInit {
         this.cache.clearUser();
         this.cache.set('spent', data);
 
-        if (currency !== this.currency.selected()) {
-          this.currency.setSelected(currency);
-        }
-
         this.applySummary(data);
         this.isLoading = false;
         this.billsDisplay = false;
