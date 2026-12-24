@@ -44,6 +44,18 @@
       <small>{{ currency.symbol(currency.selected()) }}</small>
     </h3>
 
+    <p class="main__other" aria-live="polite">
+      <span class="main__other-label">Equivalente en {{ currency.name(otherCurrency()) }}</span>
+      @if (secondaryBalance() !== null) {
+        <span class="main__other-value">
+          {{ secondaryBalance() | number: '1.2-2' }}
+          <small>{{ currency.symbol(otherCurrency()) }}</small>
+        </span>
+      } @else {
+        <span class="main__other-value main__other-value--pending">—</span>
+      }
+    </p>
+
     @if (penBalance() !== 0) {
       <p class="main__secondary">Soles: {{ penBalance() | number: '1.2-2' }} <small>S/</small></p>
     }

@@ -8,6 +8,7 @@ import { CacheService } from '../../services/cache';
 import { CurrencyService, type PrimaryCurrencyCode } from '../../services/currency';
 import { ProfileService } from '../../services/profile';
 import { StatusLoad } from '../../components/status-load/status-load';
+import { round2 } from '../../utils/money';
 import type { DashboardResponse } from '../../interfaces/api';
 import type { CurrencyBalances } from '../../interfaces/currency';
 import type { Goal } from '../../interfaces/goal';
@@ -41,6 +42,16 @@ export class Dashboard implements OnInit {
   readonly goal = signal<Goal | null>(null);
 
   readonly mainBalance = computed(() => this.balances()[this.currency.selected()] ?? 0);
+  readonly otherCurrency = computed<PrimaryCurrencyCode>(() =>
+    this.currency.selected() === 'VES' ? 'USD' : 'VES',
+  );
+  readonly secondaryBalance = computed<number | null>(() => {
+    const rate = this.bcvPrice();
+    if (!Number.isFinite(rate) || rate <= 0) return null;
+
+    const balance = this.mainBalance();
+    return this.currency.selected() === 'VES' ? round2(balance / rate) : round2(balance * rate);
+  });
   readonly penBalance = computed(() => this.balances().PEN ?? 0);
 
   get initial(): string {
