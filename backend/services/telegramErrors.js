@@ -93,6 +93,21 @@ const formatConsoleArgs = (args) =>
     .filter((value) => value && value !== '{}')
     .join(' ');
 
+/**
+ * Las advertencias experimentales/deprecación de Node no son fallos de la app
+ * y no deben llegar al grupo de errores (p. ej. USE_MAIN_CONTEXT_DEFAULT_LOADER).
+ */
+const isIgnorableNodeWarning = (args, detail) => {
+  if (args.some((value) => value instanceof Error)) return false;
+
+  const text = detail.trim();
+  return (
+    /(?:Experimental|Deprecation)Warning:/.test(text) ||
+    /^\(node:\d+\)\s/.test(text) ||
+    /Use `node --trace-warnings/.test(text)
+  );
+};
+
 const shouldSend = (dedupeKey) => {
   const now = Date.now();
   const key = dedupeKey.slice(0, 300);
@@ -210,7 +225,7 @@ export const installConsoleErrorReporter = () => {
 
     try {
       const detail = formatConsoleArgs(args);
-      if (detail) {
+      if (detail && !isIgnorableNodeWarning(args, detail)) {
         const signature = args
           .map((value) =>
             value instanceof Error ? `${value.name}: ${value.message}` : String(value ?? ''),
