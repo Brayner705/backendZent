@@ -1,4 +1,5 @@
 import express from 'express';
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
@@ -25,41 +26,71 @@ app.set('trust proxy', 1);
 
 app.use(helmet());
 app.use(express.json({ limit: '100kb' }));
+app.use(cookieParser());
 
 /*
- * CORS: por defecto solo se permiten los orígenes propios de desarrollo y la
- * app móvil (Capacitor), además de los previews de Vercel. En producción se
- * debe definir CORS_ORIGINS con la lista exacta separada por comas.
+ * CORS con credenciales: la sesión viaja en una cookie httpOnly, así que el
+ * origen debe reflejarse exactamente (nunca `*`). La app Android (Capacitor)
+ * usa https://localhost o capacitor://localhost y debe estar siempre permitida.
+ * En producción se añade la lista exacta de CORS_ORIGINS para el frontend web.
  */
-const allowedOrigins = (process.env.CORS_ORIGINS ?? '')
+const isProduction = process.env.NODE_ENV === 'production';
+
+const envOrigins = (process.env.CORS_ORIGINS ?? '')
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
 
 const defaultOrigins = [
-  'http://localhost:4200',
-  'http://localhost',
   'https://localhost',
   'capacitor://localhost',
+  ...(isProduction ? [] : ['http://localhost:4200', 'http://localhost']),
 ];
+
+const allowedOrigins = new Set([...defaultOrigins, ...envOrigins]);
+
+const isVercelPreview = (origin) => /^https:\/\/[\w-]+\.vercel\.app$/.test(origin);
+
+const isAllowedOrigin = (origin) => {
+  if (!origin) return true;
+  if (allowedOrigins.has(origin)) return true;
+  return envOrigins.length === 0 && isVercelPreview(origin);
+};
 
 app.use(
   cors({
     origin(origin, callback) {
       // Sin Origin: apps nativas, curl, health checks.
-      if (!origin) return callback(null, true);
-
-      if (allowedOrigins.length > 0) {
-        return callback(null, allowedOrigins.includes(origin));
-      }
-
-      const isLocalOrMobile = defaultOrigins.includes(origin);
-      const isVercelPreview = /^https:\/\/[\w-]+\.vercel\.app$/.test(origin);
-
-      return callback(null, isLocalOrMobile || isVercelPreview);
+      return callback(null, isAllowedOrigin(origin));
     },
+    credentials: true,
+    allowedHeaders: ['Content-Type', 'X-Requested-With'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   }),
 );
+
+/*
+ * Protección CSRF para cookies SameSite=None: las peticiones que modifican
+ * datos deben venir de un origen permitido y llevar la cabecera propia que
+ * solo envía la app. Las preflight OPTIONS ya las responde el middleware CORS.
+ */
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
+const requireTrustedClient = (req, res, next) => {
+  if (SAFE_METHODS.has(req.method)) return next();
+
+  const origin = req.get('origin');
+
+  if (origin && !isAllowedOrigin(origin)) {
+    return res.status(403).json({ error: 'Origen no permitido', status: 'false' });
+  }
+
+  if (req.get('x-requested-with') !== 'ZentApp') {
+    return res.status(403).json({ error: 'Solicitud no permitida', status: 'false' });
+  }
+
+  return next();
+};
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -89,6 +120,7 @@ app.use('/auth/user/login', loginLimiter);
 app.use('/auth/user/record', registerLimiter);
 app.use('/errors', errorReportLimiter);
 
+app.use('/auth', requireTrustedClient);
 app.use('/auth', registerRouter);
 app.use('/auth', loginRoutes);
 app.use('/errors', errorRoutes);
@@ -96,8 +128,8 @@ app.use('/exchange-rate', exchangeRateRoutes);
 app.use('/health', healthRoutes);
 app.use('/tasks', taskRoutes);
 
-// Todo lo que sigue requiere un token válido y la moneda principal consolidada.
-const protectedRoute = [requireAuth, ensurePrimaryCurrencyReady];
+// Todo lo que sigue requiere una cookie de sesión válida y la moneda principal consolidada.
+const protectedRoute = [requireTrustedClient, requireAuth, ensurePrimaryCurrencyReady];
 
 app.use('/income', ...protectedRoute, incomeRoutes);
 app.use('/spent', ...protectedRoute, spentRoutes);

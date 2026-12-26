@@ -2,6 +2,8 @@ import {
   ApplicationConfig,
   ErrorHandler,
   LOCALE_ID,
+  inject,
+  provideAppInitializer,
   provideBrowserGlobalErrorListeners,
   provideZoneChangeDetection,
 } from '@angular/core';
@@ -14,6 +16,7 @@ import localEs from '@angular/common/locales/es';
 import { provideEnvironmentNgxMask } from 'ngx-mask';
 import { authInterceptor } from './interceptors/auth-interceptor';
 import { GlobalErrorHandler } from './services/global-error-handler';
+import { SessionService } from './services/session';
 
 registerLocaleData(localEs);
 
@@ -25,6 +28,7 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     provideHttpClient(withInterceptors([authInterceptor])),
+    provideAppInitializer(() => inject(SessionService).restoreSession()),
     { provide: LOCALE_ID, useValue: 'es-Es' },
   ],
 };

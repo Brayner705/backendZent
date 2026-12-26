@@ -1,6 +1,12 @@
 import express from 'express';
 import jwt from 'jsonwebtoken';
 import { requireAuth } from '../auth.js';
+import {
+  SESSION_COOKIE,
+  SESSION_TTL_HOURS,
+  clearSessionCookieOptions,
+  sessionCookieOptions,
+} from '../sessionCookie.js';
 import { User } from '../models/user.js';
 import { History } from '../models/history.js';
 import { Goals } from '../models/goal.js';
@@ -39,13 +45,14 @@ router.post('/user/login', async (req, res) => {
     }
 
     const token = jwt.sign({ sub: user._id.toString() }, process.env.JWT_SECRET, {
-      expiresIn: '7h',
+      expiresIn: `${SESSION_TTL_HOURS}h`,
     });
+
+    res.cookie(SESSION_COOKIE, token, sessionCookieOptions);
 
     return res.status(200).json({
       message: 'Login successful',
       status: 'true',
-      token,
       userId: user._id,
       username: user.username,
       totalMoney: user.totalMoney,
@@ -53,6 +60,32 @@ router.post('/user/login', async (req, res) => {
   } catch (error) {
     console.error('Login error:', error);
     return res.status(500).json({ error: 'Error during login', status: 'false' });
+  }
+});
+
+// Cierre de sesión: elimina la cookie httpOnly en el navegador/WebView.
+router.post('/user/logout', (req, res) => {
+  res.clearCookie(SESSION_COOKIE, clearSessionCookieOptions);
+  return res.status(200).json({ message: 'Sesión cerrada', status: 'true' });
+});
+
+// Comprueba si la cookie de sesión sigue siendo válida al arrancar la app.
+router.get('/session', requireAuth, async (req, res) => {
+  try {
+    const user = await User.findById(req.userId).select('username').lean();
+
+    if (!user) {
+      res.clearCookie(SESSION_COOKIE, clearSessionCookieOptions);
+      return res.status(401).json({ error: 'Sesión no válida', status: 'false' });
+    }
+
+    return res.status(200).json({
+      userId: user._id.toString(),
+      username: user.username,
+    });
+  } catch (error) {
+    console.error('Error checking session:', error);
+    return res.status(500).json({ error: 'Error al comprobar la sesión', status: 'false' });
   }
 });
 

@@ -33,6 +33,7 @@
     "@angular/forms": "^20.3.36",
     "@angular/platform-browser": "^20.3.36",
     "@angular/router": "^20.3.36",
+    "@aparajita/capacitor-biometric-auth": "8.0.2",
     "@capacitor/android": "^8.7.1",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.7.1",

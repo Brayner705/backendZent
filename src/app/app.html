@@ -1,4 +1,4 @@
-<div class="app">
+<div class="app" [attr.inert]="appLock.isLocked() ? '' : null">
   <a class="skip-link" href="#main-content">Saltar al contenido</a>
 
   <main class="contentApp" id="main-content" tabindex="-1">
@@ -11,3 +11,7 @@
 
   <app-toast-container />
 </div>
+
+@if (appLock.isLocked()) {
+  <app-lock />
+}

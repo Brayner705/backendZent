@@ -35,7 +35,7 @@ export class Login {
 
     this.session.login(this.loginUser.getRawValue()).subscribe({
       next: (data) => {
-        this.session.saveSession(data.userId, data.token);
+        this.session.saveSession(data.userId);
         this.router.navigate(['/dashboard']);
         this.loading = false;
       },

@@ -3,6 +3,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { CurrencyService, type PrimaryCurrencyCode } from '../../services/currency';
+import { AppLockService } from '../../services/app-lock';
 import { CacheService } from '../../services/cache';
 import { ProfileService } from '../../services/profile';
 import { SessionService } from '../../services/session';
@@ -30,6 +31,7 @@ const PROFILE_CACHE_KEY = 'profile:v2';
 export class Profile implements OnInit, OnDestroy {
   readonly currency = inject(CurrencyService);
   readonly theme = inject(ThemeService);
+  readonly appLock = inject(AppLockService);
 
   private readonly profileService = inject(ProfileService);
   private readonly cache = inject(CacheService);
@@ -41,6 +43,7 @@ export class Profile implements OnInit, OnDestroy {
   readonly isResetting = signal(false);
   readonly isSavingBalance = signal(false);
   readonly isSavingCurrency = signal(false);
+  readonly isUpdatingLock = signal(false);
   readonly confirmReset = signal(false);
   readonly username = signal('');
   readonly createdAt = signal<string | null>(null);
@@ -52,6 +55,8 @@ export class Profile implements OnInit, OnDestroy {
   private themeDirty = false;
 
   ngOnInit(): void {
+    void this.appLock.refreshAvailability();
+
     const cached = this.cache.get<ProfileResponse>(PROFILE_CACHE_KEY, 5 * 60_000);
     const dashboard = this.cache.get<DashboardResponse>('dashboard');
 
@@ -136,6 +141,43 @@ export class Profile implements OnInit, OnDestroy {
         );
       },
     });
+  }
+
+  async toggleAppLock(event: Event) {
+    const input = event.target as HTMLInputElement;
+
+    if (this.isUpdatingLock()) {
+      input.checked = this.appLock.enabled();
+      return;
+    }
+
+    const shouldEnable = input.checked;
+    this.isUpdatingLock.set(true);
+
+    if (shouldEnable) {
+      const enabled = await this.appLock.enable();
+      this.isUpdatingLock.set(false);
+      input.checked = enabled;
+
+      if (enabled) {
+        this.toast.success('Desbloqueo con huella o PIN activado.');
+      } else {
+        const message = this.appLock.errorMessage() ?? 'No se pudo activar el bloqueo.';
+        if (this.appLock.errorKind() === 'cancelled') {
+          this.toast.info(message);
+        } else {
+          this.toast.error(message);
+        }
+        this.appLock.clearError();
+      }
+
+      return;
+    }
+
+    this.appLock.disable();
+    this.isUpdatingLock.set(false);
+    input.checked = false;
+    this.toast.info('Desbloqueo con huella o PIN desactivado.');
   }
 
   private previewTheme() {

@@ -1,0 +1,54 @@
+<div
+  class="app-lock"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="app-lock-title"
+  aria-describedby="app-lock-description"
+>
+  <div class="app-lock__brand" aria-hidden="true">
+    <span class="app-lock__mark">Z</span>
+    <span>Zent</span>
+  </div>
+
+  <div class="app-lock__icon" aria-hidden="true">
+    <i class="fa-solid fa-fingerprint"></i>
+  </div>
+
+  <h1 id="app-lock-title">Zent está bloqueada</h1>
+  <p id="app-lock-description" class="app-lock__description">
+    Usa tu huella, Face ID o el PIN, patrón o contraseña de tu teléfono para continuar.
+  </p>
+
+  @if (appLock.errorMessage(); as message) {
+    <p
+      class="app-lock__feedback"
+      [class.app-lock__feedback--error]="appLock.errorKind() === 'error'"
+      [attr.role]="appLock.errorKind() === 'error' ? 'alert' : 'status'"
+    >
+      {{ message }}
+    </p>
+  }
+
+  <div class="app-lock__actions">
+    <button
+      #unlockButton
+      type="button"
+      class="btn btn--primary app-lock__unlock"
+      [disabled]="appLock.isAuthenticating()"
+      (click)="unlock()"
+    >
+      @if (appLock.isAuthenticating()) {
+        <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+        Comprobando…
+      } @else {
+        <i class="fa-solid fa-fingerprint" aria-hidden="true"></i>
+        Desbloquear
+      }
+    </button>
+
+    <button type="button" class="btn btn--ghost" (click)="logout()">
+      <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+      Cerrar sesión
+    </button>
+  </div>
+</div>

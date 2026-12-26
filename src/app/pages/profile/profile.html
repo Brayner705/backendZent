@@ -132,6 +132,56 @@
     </p>
   </section>
 
+  <section class="profile-card" aria-labelledby="security-title">
+    <div class="profile-card__heading">
+      <h2 id="security-title">Seguridad</h2>
+      <p>Protege tu sesión en este dispositivo.</p>
+    </div>
+
+    @if (appLock.isNative) {
+      <label
+        class="profile-switch"
+        [class.profile-switch--disabled]="
+          isUpdatingLock() || !appLock.checked() || !appLock.available()
+        "
+      >
+        <span class="profile-switch__copy">
+          <strong>Desbloqueo con huella o PIN</strong>
+          <small>
+            Pide tu huella, Face ID o el PIN, patrón o contraseña del teléfono al abrir la app o
+            volver a ella.
+          </small>
+        </span>
+        <input
+          type="checkbox"
+          role="switch"
+          [checked]="appLock.enabled()"
+          [attr.aria-checked]="appLock.enabled()"
+          [disabled]="isUpdatingLock() || !appLock.checked() || !appLock.available()"
+          (change)="toggleAppLock($event)"
+        />
+      </label>
+
+      <p class="field__hint" role="status" aria-live="polite">
+        @if (isUpdatingLock()) {
+          Verifica tu huella o PIN para confirmar…
+        } @else if (!appLock.checked()) {
+          Comprobando disponibilidad…
+        } @else if (!appLock.available()) {
+          Configura una huella, rostro o PIN/patrón en tu teléfono para activarlo.
+        } @else if (appLock.enabled()) {
+          Activo: la app se bloqueará al abrirla o volver a ella.
+        } @else {
+          Se pedirá tu huella o el PIN del teléfono para desbloquear la app.
+        }
+      </p>
+    } @else {
+      <p class="field__hint">
+        El desbloqueo con huella o PIN del teléfono está disponible solo en la app móvil.
+      </p>
+    }
+  </section>
+
   <section class="profile-card" aria-labelledby="session-title">
     <div class="profile-card__heading">
       <h2 id="session-title">Sesión</h2>

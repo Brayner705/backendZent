@@ -97,12 +97,16 @@ Abre `http://localhost:4200/`.
 
 ## API
 
-- Públicas: `POST /auth/user/record`, `POST /auth/user/login`, `GET /exchange-rate`,
-  `GET /health`, `GET /tasks/daily` (protegida por `CRON_SECRET`).
-- Protegidas con `Authorization: Bearer <JWT>`: `/income`, `/spent`, `/debts`, `/loand`,
-  `/goal`, `/history`, `/profile` y `/auth/dashboard`. `POST /profile/reset` borra los datos
-  financieros del usuario y conserva su cuenta; `PUT /profile/balance-settings` activa o
-  desactiva si deudas, préstamos y ahorros afectan al saldo.
+- Públicas: `POST /auth/user/record`, `POST /auth/user/login`, `POST /auth/user/logout`,
+  `GET /exchange-rate`, `GET /health`, `GET /tasks/daily` (protegida por `CRON_SECRET`).
+- El login crea una cookie de sesión `zent_session` **httpOnly** (`Secure` y `SameSite=None` en
+  producción); el JWT no se devuelve en el JSON ni se guarda en `localStorage`.
+- Protegidas con la cookie de sesión: `/income`, `/spent`, `/debts`, `/loand`, `/goal`,
+  `/history`, `/profile`, `/auth/dashboard` y `GET /auth/session`. Las peticiones que modifican
+  datos exigen además la cabecera `X-Requested-With: ZentApp` como protección CSRF.
+- `POST /profile/reset` borra los datos financieros del usuario y conserva su cuenta;
+  `PUT /profile/balance-settings` activa o desactiva si deudas, préstamos y ahorros afectan al
+  saldo.
 - El backend identifica al usuario por el `sub` del JWT; no se acepta `user_id` desde la URL.
 - Monedas soportadas: `VES` (Bs), `USD` ($) y `PEN` (S/). Cada usuario tiene saldos y totales
   semanales independientes por moneda; deudas, préstamos, metas y movimientos guardan su moneda.
@@ -178,7 +182,10 @@ usa `assembleRelease` con tu propio keystore configurado en `android/app/build.g
 - Rota `MONGO_URL`, `JWT_SECRET` y `CRON_SECRET` si se exponen.
 - El login tiene rate limit, contraseñas con bcrypt, Helmet, CORS restringido y validación de
   importes/entradas.
-- El token vive en `localStorage`; migrar a cookies httpOnly es una mejora pendiente.
+- La sesión vive en una cookie `httpOnly` (no accesible desde JavaScript) con CORS restringido,
+  credenciales y protección CSRF por cabecera propia. En desarrollo local la cookie usa
+  `SameSite=Lax` sobre HTTP; en producción requiere HTTPS y `CORS_ORIGINS` con los orígenes web
+  exactos (los orígenes de Capacitor `https://localhost` y `capacitor://localhost` ya se permiten).
 
 ## Estado del proyecto
 

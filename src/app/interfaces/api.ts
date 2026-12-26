@@ -8,10 +8,14 @@ import type { Loan } from './loan';
 export interface LoginResponse {
   message: string;
   status: string;
-  token: string;
   userId: string;
   username: string;
   totalMoney: number;
+}
+
+export interface SessionResponse {
+  userId: string;
+  username: string;
 }
 
 export interface RegisterResponse {

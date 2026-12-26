@@ -158,6 +158,10 @@
   cursor: pointer;
 }
 
+.profile-switch--disabled {
+  cursor: default;
+}
+
 .profile-switch__copy {
   display: flex;
   flex-direction: column;

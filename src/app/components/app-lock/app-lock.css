@@ -1,0 +1,97 @@
+.app-lock {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: calc(24px + var(--safe-top)) 22px calc(28px + var(--safe-bottom));
+  background-color: var(--backgroundMain);
+  background-image: radial-gradient(
+    120% 55% at 50% -10%,
+    rgba(134, 199, 237, 0.16),
+    transparent 60%
+  );
+  text-align: center;
+}
+
+.app-lock__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--primaryText);
+}
+
+.app-lock__mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, var(--primaryText), #4aa3d8);
+  color: #06111e;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.app-lock__icon {
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  margin-bottom: 6px;
+  border: 1px solid var(--borderStrong);
+  border-radius: 50%;
+  background-color: rgba(134, 199, 237, 0.08);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+  color: var(--primaryText);
+  font-size: 40px;
+}
+
+.app-lock h1 {
+  font-size: 1.65rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--textTitle);
+}
+
+.app-lock__description {
+  max-width: 340px;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--secundaryText);
+}
+
+.app-lock__feedback {
+  max-width: 340px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.04);
+  color: var(--secundaryText);
+  font-size: 0.86rem;
+}
+
+.app-lock__feedback--error {
+  border-color: rgba(255, 138, 128, 0.4);
+  background-color: rgba(255, 138, 128, 0.1);
+  color: var(--danger);
+}
+
+.app-lock__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(100%, 340px);
+  margin-top: 10px;
+}
+
+.app-lock__actions .btn {
+  width: 100%;
+}

@@ -1,15 +1,16 @@
 import jwt from 'jsonwebtoken';
+import { SESSION_COOKIE } from './sessionCookie.js';
 
 /**
  * Middleware de autenticación.
- * Verifica el JWT enviado en `Authorization: Bearer <token>` y deja el id del
- * usuario autenticado en `req.userId`. A partir de aquí, las rutas NO deben
- * confiar en ningún `user_id` que venga en la URL o en el body.
+ * Verifica el JWT guardado en la cookie httpOnly `zent_session` y deja el id
+ * del usuario autenticado en `req.userId`. A partir de aquí, las rutas NO
+ * deben confiar en ningún `user_id` que venga en la URL o en el body.
  */
 export const requireAuth = (req, res, next) => {
-  const [scheme, token] = (req.headers.authorization ?? '').split(' ');
+  const token = req.cookies?.[SESSION_COOKIE];
 
-  if (scheme !== 'Bearer' || !token) {
+  if (typeof token !== 'string' || !token) {
     return res.status(401).json({ error: 'No autenticado', status: 'false' });
   }
 
