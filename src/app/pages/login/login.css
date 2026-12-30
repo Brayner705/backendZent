@@ -12,7 +12,7 @@
   padding: 28px 22px;
   border: 1px solid var(--border);
   border-radius: 24px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  background: var(--authCardGradient);
   box-shadow: var(--shadow);
 }
 
@@ -33,8 +33,8 @@
   width: 34px;
   height: 34px;
   border-radius: 11px;
-  background: linear-gradient(180deg, var(--primaryText), #4aa3d8);
-  color: #06111e;
+  background: linear-gradient(180deg, var(--primaryText), var(--accentEnd));
+  color: var(--onAccent);
   font-size: 17px;
   font-weight: 800;
 }
@@ -66,7 +66,7 @@ form {
   padding: 0 14px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background-color: rgba(0, 0, 0, 0.18);
+  background-color: var(--inputBg);
   transition:
     border-color 160ms ease,
     box-shadow 160ms ease;
@@ -74,7 +74,7 @@ form {
 
 .input:focus-within {
   border-color: var(--primaryText);
-  box-shadow: 0 0 0 3px rgba(134, 199, 237, 0.15);
+  box-shadow: 0 0 0 3px var(--focusRing);
 }
 
 .input i {
@@ -100,9 +100,9 @@ form {
 
 .form-alert {
   padding: 10px 12px;
-  border: 1px solid rgba(255, 138, 128, 0.4);
+  border: 1px solid var(--dangerBorder);
   border-radius: 10px;
-  background-color: rgba(255, 138, 128, 0.1);
+  background-color: var(--dangerSoft);
   color: var(--danger);
   font-size: 0.88rem;
 }

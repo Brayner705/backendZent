@@ -223,4 +223,14 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se pued
 - [x] **Falta por pagar/cobrar en cada tarjeta**: las tarjetas de deudas y préstamos muestran el monto restante en su moneda («Falta por pagar / Falta por cobrar») y un aviso cuando ya está saldada.
 - [x] **Temas en Perfil**: 8 temas predefinidos (Océano, Esmeralda, Medianoche, Atardecer, Bosque, Grafito, Rosa, Dorado) con contraste AA verificado, selector de colores personalizados con código hex visible e indicador de contraste en vivo.
 - [ ] Probar el flujo de huella en un dispositivo Android real.
+
+## ✅ Fase 13 — Temas completos (oscuro/claro) y Perfil rediseñado
+
+- [x] **Tema completo en toda la app**: `ThemeService` genera todos los tokens visuales (fondos, superficies, tarjetas, bordes, textos, botones, barra de navegación, modales, hojas, toasts, gráficas, scrollbar y estados) a partir del color de fondo y el acento; todos los CSS dejaron de usar colores fijos.
+- [x] **Versión clara y oscura**: 5 temas oscuros (Océano, Esmeralda, Medianoche, Atardecer, Grafito) y 5 claros (Brisa, Menta, Lavanda, Arena, Nube), todos con contraste AA verificado. El modo se detecta por la luminancia del fondo, así que los colores personalizados también generan una paleta coherente.
+- [x] **Colores personalizados**: preview inmediato, indicador de contraste en vivo, guardar o descartar; barra de estado nativa y `color-scheme` sincronizados con el modo.
+- [x] **Gráficas temáticas**: ingresos, gastos y distribución de préstamos toman sus colores y etiquetas del tema activo.
+- [x] **Perfil/Configuración rediseñado**: índice rápido de secciones (Apariencia, Moneda, Saldo, Seguridad, Cuenta), tarjetas con cabecera e icono, selector visual de temas con miniaturas y acción inmediata, colores personalizados plegables y zona de riesgo agrupada.
+- [x] Presupuesto de estilos por componente ampliado (`angular.json`: aviso 12 kB / error 16 kB) por el nuevo selector de temas.
+- [x] Validación: `pnpm lint` OK y `pnpm build` OK.
 - [ ] Si se quiere más seguridad: mover la credencial biométrica de `localStorage` a un almacén cifrado del dispositivo (Keystore).

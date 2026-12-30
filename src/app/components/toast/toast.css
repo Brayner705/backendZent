@@ -73,7 +73,7 @@
 }
 
 .toast__close:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--surfaceStrong);
   color: var(--textTitle);
 }
 

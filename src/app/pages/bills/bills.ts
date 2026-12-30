@@ -9,6 +9,7 @@ import { SpentService } from '../../services/spent';
 import { ToastService } from '../../services/toast';
 import { CacheService } from '../../services/cache';
 import { CurrencyService } from '../../services/currency';
+import { ThemeService } from '../../services/theme';
 import { StatusLoad } from '../../components/status-load/status-load';
 import { ModalDirective } from '../../directives/accessible-modal';
 import { isPositiveAmount, parseMaskedAmount } from '../../utils/money';
@@ -39,6 +40,7 @@ export class Bills implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly theme = inject(ThemeService);
 
   isLoading = false;
   billsDisplay = false;
@@ -84,6 +86,18 @@ export class Bills implements OnInit {
   public grid: any = { show: false };
 
   constructor() {
+    effect(() => {
+      const palette = this.theme.palette();
+      this.colores = [palette.accent];
+      this.xaxis = {
+        ...this.xaxis,
+        labels: {
+          rotate: 0,
+          style: { colors: palette.secondaryText, fontSize: '12px' },
+        },
+      };
+    });
+
     effect(() => {
       this.series = [{ name: 'Gastos', data: [...this.weeksForSelected()] }];
     });

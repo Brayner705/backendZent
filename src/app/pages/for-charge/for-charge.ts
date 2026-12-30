@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, effect, inject, OnInit } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { NgApexchartsModule } from 'ng-apexcharts';
@@ -7,16 +7,12 @@ import { LoanService } from '../../services/loan';
 import { ToastService } from '../../services/toast';
 import { CacheService } from '../../services/cache';
 import { CurrencyService } from '../../services/currency';
+import { ThemeService } from '../../services/theme';
 import { StatusLoad } from '../../components/status-load/status-load';
 import { ConfirmDialogComponent } from '../../components/confirm-dialog/confirm-dialog';
 import { NgxMaskDirective } from 'ngx-mask';
 import { ModalDirective } from '../../directives/accessible-modal';
-import {
-  formatMaskedAmount,
-  isPositiveAmount,
-  parseMaskedAmount,
-  round2,
-} from '../../utils/money';
+import { formatMaskedAmount, isPositiveAmount, parseMaskedAmount, round2 } from '../../utils/money';
 import type { Loan as LoanModel, LoanCreate, LoanEdit } from '../../interfaces/loan';
 import type { CurrencyCode } from '../../interfaces/currency';
 
@@ -52,6 +48,7 @@ export class ForCharge implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly cache = inject(CacheService);
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly theme = inject(ThemeService);
 
   loanForm = this.fb.group({
     nameLoan: ['', [Validators.required]],
@@ -114,6 +111,17 @@ export class ForCharge implements OnInit {
   public dataLabels: any = {
     enabled: false,
   };
+
+  constructor() {
+    effect(() => {
+      const palette = this.theme.palette();
+      this.colores = [palette.accent, palette.chart2, palette.chart3];
+      this.legend = {
+        ...this.legend,
+        labels: { ...this.legend.labels, colors: palette.textTitle },
+      };
+    });
+  }
 
   ngOnInit(): void {
     const cached = this.cache.get<LoanModel[]>('loans');

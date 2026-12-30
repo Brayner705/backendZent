@@ -9,11 +9,7 @@
   gap: 12px;
   padding: calc(24px + var(--safe-top)) 22px calc(28px + var(--safe-bottom));
   background-color: var(--backgroundMain);
-  background-image: radial-gradient(
-    120% 55% at 50% -10%,
-    rgba(134, 199, 237, 0.16),
-    transparent 60%
-  );
+  background-image: radial-gradient(120% 55% at 50% -10%, var(--accentGlow), transparent 60%);
   text-align: center;
 }
 
@@ -34,8 +30,8 @@
   width: 34px;
   height: 34px;
   border-radius: 11px;
-  background: linear-gradient(180deg, var(--primaryText), #4aa3d8);
-  color: #06111e;
+  background: linear-gradient(180deg, var(--primaryText), var(--accentEnd));
+  color: var(--onAccent);
   font-size: 17px;
   font-weight: 800;
 }
@@ -48,8 +44,8 @@
   margin-bottom: 6px;
   border: 1px solid var(--borderStrong);
   border-radius: 50%;
-  background-color: rgba(134, 199, 237, 0.08);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+  background-color: var(--accentSoft);
+  box-shadow: var(--shadow);
   color: var(--primaryText);
   font-size: 40px;
 }
@@ -73,14 +69,14 @@
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background-color: rgba(255, 255, 255, 0.04);
+  background-color: var(--surfaceSoft);
   color: var(--secundaryText);
   font-size: 0.86rem;
 }
 
 .app-lock__feedback--error {
-  border-color: rgba(255, 138, 128, 0.4);
-  background-color: rgba(255, 138, 128, 0.1);
+  border-color: var(--dangerBorder);
+  background-color: var(--dangerSoft);
   color: var(--danger);
 }
 

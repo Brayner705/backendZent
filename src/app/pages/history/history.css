@@ -43,7 +43,7 @@
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background-color: rgba(255, 255, 255, 0.035);
+  background-color: var(--surfaceSoft);
 }
 
 .history__filters input,
@@ -54,7 +54,7 @@
   padding: 9px 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background-color: rgba(0, 0, 0, 0.22);
+  background-color: var(--inputBg);
   color: var(--textTitle);
   font-size: 0.95rem;
   transition:
@@ -67,7 +67,7 @@
 .history__limit select:focus {
   outline: none;
   border-color: var(--primaryText);
-  box-shadow: 0 0 0 3px rgba(134, 199, 237, 0.15);
+  box-shadow: 0 0 0 3px var(--focusRing);
 }
 
 .history__filters input::placeholder {
@@ -123,7 +123,7 @@
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background-color: rgba(255, 255, 255, 0.035);
+  background-color: var(--surfaceSoft);
 }
 
 .movement__info {
@@ -145,12 +145,12 @@
 }
 
 .movement__badge--income {
-  background-color: rgba(110, 231, 183, 0.14);
+  background-color: var(--successSoft);
   color: var(--success);
 }
 
 .movement__badge--spent {
-  background-color: rgba(255, 138, 128, 0.14);
+  background-color: var(--dangerSoft);
   color: var(--danger);
 }
 

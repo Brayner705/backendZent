@@ -3,30 +3,59 @@
    ========================================================= */
 
 :root {
-  /* Tema configurable por el usuario */
+  /* Tema por defecto (Océano oscuro). ThemeService actualiza estos tokens
+     al cambiar de tema; aquí quedan los valores iniciales antes de arrancar. */
   --backgroundMain: #0a1626;
+  --backgroundColor: #0a1626;
   --primaryText: #86c7ed;
-
-  /* Tokens semánticos (los usados por los componentes) */
-  --backgroundColor: #08121f;
-  --surface: #111f33;
-  --surfaceRaised: #162a43;
+  --accentEnd: #6d9ec0;
+  --onAccent: #06111e;
+  --primaryButton: #6d9ec0;
+  --textLink: #86c7ed;
+  --surface: #1c2839;
+  --surfaceRaised: #293546;
   --border: rgba(134, 199, 237, 0.22);
   --borderStrong: rgba(134, 199, 237, 0.45);
-  --textTitle: #eaf3fb;
-  --secundaryText: #9fb3c8;
-  --placeholder: #6b7b91;
-  --primaryButton: #2f6fa8;
-  --textLink: #a0c4ff;
+  --textTitle: #eef5fb;
+  --secundaryText: #9fb3c6;
+  --placeholder: #6e7f91;
   --success: #6ee7b7;
+  --successSoft: rgba(110, 231, 183, 0.14);
+  --successBorder: rgba(110, 231, 183, 0.4);
   --danger: #ff8a80;
+  --dangerSoft: rgba(255, 138, 128, 0.12);
+  --dangerBorder: rgba(255, 138, 128, 0.4);
   --warning: #fbbf24;
+  --warningSoft: rgba(251, 191, 36, 0.14);
   --focus: #f0f9ff;
+  --focusRing: rgba(134, 199, 237, 0.16);
+  --accentSoft: rgba(134, 199, 237, 0.12);
+  --accentSoftStrong: rgba(134, 199, 237, 0.2);
+  --accentGlow: rgba(134, 199, 237, 0.12);
+  --surfaceSoft: rgba(255, 255, 255, 0.035);
+  --surfaceSoftTint: rgba(255, 255, 255, 0.03);
+  --surfaceHover: rgba(255, 255, 255, 0.06);
+  --surfaceStrong: rgba(255, 255, 255, 0.08);
+  --inputBg: rgba(0, 0, 0, 0.22);
+  --navBg: rgba(10, 22, 38, 0.86);
+  --sheetBg: rgba(16, 30, 50, 0.97);
+  --backdrop: rgba(2, 8, 16, 0.64);
+  --overlay: rgba(6, 14, 25, 0.72);
+  --scrollbar: rgba(134, 199, 237, 0.35);
+  --switchTrack: rgba(255, 255, 255, 0.09);
+  --switchKnob: #eaf3fb;
+  --track: rgba(255, 255, 255, 0.1);
+  --authCardGradient: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+  --heroGradient: linear-gradient(160deg, rgba(134, 199, 237, 0.16), rgba(255, 255, 255, 0.03));
+  --accentShadow: rgba(134, 199, 237, 0.42);
+  --accentShadowStrong: rgba(134, 199, 237, 0.55);
+  --navShadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 
   /* Forma y espaciado */
   --radius: 16px;
   --radiusSm: 10px;
   --shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  --shadowStrong: 0 24px 60px rgba(0, 0, 0, 0.55);
   --navHeight: 72px;
 
   /* Safe areas (notch / barra de gestos) */
@@ -142,7 +171,7 @@ svg {
 }
 
 .icon-btn:hover {
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: var(--surfaceStrong);
 }
 
 .icon-btn:active {
@@ -222,15 +251,15 @@ svg {
 }
 
 .btn--primary {
-  background: linear-gradient(180deg, var(--primaryText), #4aa3d8);
-  color: #06111e;
-  box-shadow: 0 10px 24px rgba(74, 163, 216, 0.28);
+  background: linear-gradient(180deg, var(--primaryText), var(--accentEnd));
+  color: var(--onAccent);
+  box-shadow: 0 10px 24px var(--accentShadow);
 }
 
 .btn--ghost {
   border: 1px solid var(--borderStrong);
   color: var(--primaryText);
-  background-color: rgba(255, 255, 255, 0.03);
+  background-color: var(--surfaceSoftTint);
 }
 
 .btn--danger {
@@ -252,7 +281,7 @@ svg {
   padding: 10px 8px 10px 14px;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background-color: rgba(255, 255, 255, 0.035);
+  background-color: var(--surfaceSoft);
   transition:
     border-color 160ms ease,
     background-color 160ms ease;
@@ -260,7 +289,7 @@ svg {
 
 .entry-card:hover {
   border-color: var(--borderStrong);
-  background-color: rgba(255, 255, 255, 0.06);
+  background-color: var(--surfaceHover);
 }
 
 .entry-card__body {
@@ -332,7 +361,7 @@ svg {
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background-color: rgba(255, 255, 255, 0.035);
+  background-color: var(--surfaceSoft);
 }
 
 .section-tabs a {
@@ -355,7 +384,7 @@ svg {
 }
 
 .section-tabs a.active {
-  background-color: rgba(134, 199, 237, 0.14);
+  background-color: var(--accentSoft);
   color: var(--primaryText);
   box-shadow: inset 0 0 0 1px var(--borderStrong);
 }
@@ -368,7 +397,7 @@ svg {
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background-color: rgba(255, 255, 255, 0.035);
+  background-color: var(--surfaceSoft);
 }
 
 .totals-card__title {
@@ -424,7 +453,7 @@ svg {
   padding: 0 18px;
   border: 1px dashed var(--borderStrong);
   border-radius: 14px;
-  background-color: rgba(255, 255, 255, 0.03);
+  background-color: var(--surfaceSoftTint);
   color: var(--primaryText);
   font-size: 1rem;
   font-weight: 600;
@@ -434,7 +463,7 @@ svg {
 }
 
 .add-btn:hover {
-  background-color: rgba(134, 199, 237, 0.09);
+  background-color: var(--accentSoft);
   border-color: var(--primaryText);
 }
 
@@ -478,7 +507,7 @@ svg {
   padding: 11px 14px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background-color: rgba(0, 0, 0, 0.22);
+  background-color: var(--inputBg);
   color: var(--textTitle);
   font-size: 1rem;
   transition:
@@ -490,7 +519,7 @@ svg {
 .dialog select:focus {
   outline: none;
   border-color: var(--primaryText);
-  box-shadow: 0 0 0 3px rgba(134, 199, 237, 0.15);
+  box-shadow: 0 0 0 3px var(--focusRing);
 }
 
 .dialog input::placeholder {
@@ -501,10 +530,16 @@ svg {
   appearance: none;
   -webkit-appearance: none;
   padding-right: 38px;
-  background-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 24 24" fill="none" stroke="%2386c7ed" stroke-width="2" xmlns="http://www.w3.org/2000/svg"><path d="M6 9l6 6 6-6"/></svg>');
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--primaryText) 50%),
+    linear-gradient(135deg, var(--primaryText) 50%, transparent 50%);
   background-repeat: no-repeat;
-  background-position: right 12px center;
-  background-size: 18px;
+  background-position:
+    calc(100% - 19px) center,
+    calc(100% - 14px) center;
+  background-size:
+    5px 5px,
+    5px 5px;
   cursor: pointer;
 }
 
@@ -531,7 +566,7 @@ svg {
   width: 100%;
   height: 24px;
   border-radius: 999px;
-  background-color: rgba(255, 255, 255, 0.08);
+  background-color: var(--track);
   overflow: hidden;
 }
 
@@ -542,8 +577,8 @@ svg {
   min-width: 0;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #4aa3d8, var(--primaryText));
-  color: #06111e;
+  background: linear-gradient(90deg, var(--accentEnd), var(--primaryText));
+  color: var(--onAccent);
   font-size: 11px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -555,7 +590,7 @@ svg {
 /* Scrollbar discreta */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(134, 199, 237, 0.35) transparent;
+  scrollbar-color: var(--scrollbar) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -564,7 +599,7 @@ svg {
 }
 
 *::-webkit-scrollbar-thumb {
-  background-color: rgba(134, 199, 237, 0.35);
+  background-color: var(--scrollbar);
   border-radius: 999px;
 }
 

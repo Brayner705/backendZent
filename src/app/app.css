@@ -6,11 +6,7 @@
   height: 100dvh;
   overflow: hidden;
   background-color: var(--backgroundMain);
-  background-image: radial-gradient(
-    120% 55% at 50% -10%,
-    rgba(134, 199, 237, 0.12),
-    transparent 60%
-  );
+  background-image: radial-gradient(120% 55% at 50% -10%, var(--accentGlow), transparent 60%);
 }
 
 .contentApp {

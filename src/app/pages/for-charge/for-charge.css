@@ -30,7 +30,7 @@
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background-color: rgba(255, 255, 255, 0.035);
+  background-color: var(--surfaceSoft);
 }
 
 .trend h4 {
@@ -71,7 +71,7 @@
 .filter button.active {
   background-color: var(--primaryText);
   border-color: var(--primaryText);
-  color: #06111e;
+  color: var(--onAccent);
 }
 
 .lending {
@@ -88,7 +88,7 @@
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background-color: rgba(255, 255, 255, 0.035);
+  background-color: var(--surfaceSoft);
   color: inherit;
   text-align: left;
   cursor: pointer;
@@ -112,7 +112,7 @@
 
 .mainlending:hover {
   border-color: var(--borderStrong);
-  background-color: rgba(255, 255, 255, 0.06);
+  background-color: var(--surfaceHover);
 }
 
 .mainlending:active {

@@ -26,8 +26,8 @@
   width: 36px;
   height: 36px;
   border-radius: 12px;
-  background: linear-gradient(180deg, var(--primaryText), #4aa3d8);
-  color: #06111e;
+  background: linear-gradient(180deg, var(--primaryText), var(--accentEnd));
+  color: var(--onAccent);
   font-weight: 800;
   font-size: 18px;
 }
@@ -51,7 +51,7 @@
   padding: 6px 10px;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--surfaceSoftTint);
 }
 
 .rate__label {
@@ -114,7 +114,7 @@
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--surfaceSoftTint);
   font-size: 0.92rem;
   color: var(--textTitle);
 }

@@ -14,14 +14,194 @@
     </div>
   </header>
 
-  <section class="profile-card" aria-labelledby="preferences-title">
+  <nav class="profile-nav" aria-label="Secciones de configuración">
+    <button type="button" (click)="scrollToSection('profile-appearance')">
+      <i class="fa-solid fa-palette" aria-hidden="true"></i>
+      Apariencia
+    </button>
+    <button type="button" (click)="scrollToSection('profile-currency')">
+      <i class="fa-solid fa-coins" aria-hidden="true"></i>
+      Moneda
+    </button>
+    <button type="button" (click)="scrollToSection('profile-balance')">
+      <i class="fa-solid fa-scale-balanced" aria-hidden="true"></i>
+      Saldo
+    </button>
+    <button type="button" (click)="scrollToSection('profile-security')">
+      <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+      Seguridad
+    </button>
+    <button type="button" (click)="scrollToSection('profile-account')">
+      <i class="fa-solid fa-user-gear" aria-hidden="true"></i>
+      Cuenta
+    </button>
+  </nav>
+
+  <section class="profile-card" id="profile-appearance" aria-labelledby="theme-title">
     <div class="profile-card__heading">
-      <h2 id="preferences-title">Preferencias</h2>
-      <p>Personaliza cómo se ve y se usa la aplicación.</p>
+      <span class="profile-card__icon" aria-hidden="true">
+        <i class="fa-solid fa-palette"></i>
+      </span>
+      <div class="profile-card__heading-copy">
+        <h2 id="theme-title">Apariencia</h2>
+        <p>Elige un tema oscuro o claro. Se aplica al instante en toda la aplicación.</p>
+      </div>
+      <span class="profile-pill">{{ activeThemeName }} · {{ modeLabel }}</span>
+    </div>
+
+    <div class="profile-themes">
+      <h3 class="profile-subtitle">Temas oscuros</h3>
+      <div class="theme-grid" role="group" aria-label="Temas oscuros">
+        @for (preset of darkThemes; track preset.id) {
+          <button
+            type="button"
+            class="theme-card"
+            [class.theme-card--active]="activePresetId === preset.id"
+            [attr.aria-pressed]="activePresetId === preset.id"
+            (click)="selectPreset(preset)"
+          >
+            <span
+              class="theme-card__preview"
+              aria-hidden="true"
+              [style.background-color]="preset.background"
+            >
+              <span
+                class="theme-card__bar theme-card__bar--accent"
+                [style.background-color]="preset.text"
+              ></span>
+              <span class="theme-card__bar" [style.background-color]="preset.text"></span>
+              <span
+                class="theme-card__bar theme-card__bar--short"
+                [style.background-color]="preset.text"
+              ></span>
+            </span>
+            <span class="theme-card__footer">
+              <span class="theme-card__name">{{ preset.name }}</span>
+              @if (activePresetId === preset.id) {
+                <i class="fa-solid fa-circle-check theme-card__check" aria-hidden="true"></i>
+              }
+            </span>
+          </button>
+        }
+      </div>
+
+      <h3 class="profile-subtitle">Temas claros</h3>
+      <div class="theme-grid" role="group" aria-label="Temas claros">
+        @for (preset of lightThemes; track preset.id) {
+          <button
+            type="button"
+            class="theme-card"
+            [class.theme-card--active]="activePresetId === preset.id"
+            [attr.aria-pressed]="activePresetId === preset.id"
+            (click)="selectPreset(preset)"
+          >
+            <span
+              class="theme-card__preview"
+              aria-hidden="true"
+              [style.background-color]="preset.background"
+            >
+              <span
+                class="theme-card__bar theme-card__bar--accent"
+                [style.background-color]="preset.text"
+              ></span>
+              <span class="theme-card__bar" [style.background-color]="preset.text"></span>
+              <span
+                class="theme-card__bar theme-card__bar--short"
+                [style.background-color]="preset.text"
+              ></span>
+            </span>
+            <span class="theme-card__footer">
+              <span class="theme-card__name">{{ preset.name }}</span>
+              @if (activePresetId === preset.id) {
+                <i class="fa-solid fa-circle-check theme-card__check" aria-hidden="true"></i>
+              }
+            </span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <details class="profile-custom">
+      <summary class="profile-custom__summary">
+        <span class="profile-custom__title">
+          <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+          Personalizar colores
+        </span>
+        <span class="profile-custom__hint">Fondo y acento a tu gusto</span>
+      </summary>
+
+      <div class="profile-custom__body">
+        <div class="profile-colors">
+          <label class="profile-color">
+            <span class="profile-color__label">Color de fondo</span>
+            <span class="profile-color__control">
+              <input
+                type="color"
+                name="backgroundColor"
+                [value]="primaryColor"
+                (input)="changeColorBackground($event)"
+              />
+              <code class="profile-color__hex">{{ primaryColor }}</code>
+            </span>
+          </label>
+
+          <label class="profile-color">
+            <span class="profile-color__label">Color de acento</span>
+            <span class="profile-color__control">
+              <input
+                type="color"
+                name="primaryText"
+                [value]="secundaryColor"
+                (input)="changeColorTitle($event)"
+              />
+              <code class="profile-color__hex">{{ secundaryColor }}</code>
+            </span>
+          </label>
+        </div>
+
+        <p
+          class="profile-contrast"
+          [class.profile-contrast--bad]="!contrastOk"
+          role="status"
+          aria-live="polite"
+        >
+          @if (contrastOk) {
+            <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+            Contraste {{ contrastValue | number: '1.1-1' }}:1 · legible
+          } @else {
+            <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+            Contraste {{ contrastValue | number: '1.1-1' }}:1 · insuficiente (mínimo 4,5:1)
+          }
+        </p>
+
+        <div class="profile-custom__actions">
+          <button type="button" class="btn btn--primary" (click)="saveSettings()">
+            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+            Guardar tema personalizado
+          </button>
+          @if (themeDirty) {
+            <button type="button" class="btn btn--ghost" (click)="discardThemeChanges()">
+              Descartar
+            </button>
+          }
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <section class="profile-card" id="profile-currency" aria-labelledby="preferences-title">
+    <div class="profile-card__heading">
+      <span class="profile-card__icon" aria-hidden="true">
+        <i class="fa-solid fa-coins"></i>
+      </span>
+      <div class="profile-card__heading-copy">
+        <h2 id="preferences-title">Moneda principal</h2>
+        <p>Todo el dinero se consolida y se muestra en esta moneda.</p>
+      </div>
     </div>
 
     <div class="profile-field">
-      <label class="field__label" for="profile-currency">Moneda principal</label>
+      <label class="field__label" for="profile-currency">Moneda</label>
       <select
         id="profile-currency"
         [ngModel]="currency.selected()"
@@ -36,100 +216,22 @@
         @if (isSavingCurrency()) {
           Convirtiendo saldos con la tasa BCV del día…
         } @else {
-          Todo el dinero se consolida en esta moneda con la tasa BCV del día. Al cambiarla se
-          convierten saldos, deudas, préstamos, metas e historial.
+          Al cambiarla se convierten saldos, deudas, préstamos, metas e historial con la tasa BCV
+          del día.
         }
       </p>
     </div>
-
   </section>
 
-  <section class="profile-card" aria-labelledby="theme-title">
+  <section class="profile-card" id="profile-balance" aria-labelledby="balance-title">
     <div class="profile-card__heading">
-      <h2 id="theme-title">Tema y colores</h2>
-      <p>Elige un tema predefinido o personaliza el fondo y el color de acento.</p>
-    </div>
-
-    <div class="profile-themes">
-      <span class="field__label">Temas</span>
-      <div class="theme-grid" role="group" aria-label="Temas de la aplicación">
-        @for (preset of themePresets; track preset.id) {
-          <button
-            type="button"
-            class="theme-option"
-            [class.theme-option--active]="activePresetId === preset.id"
-            [attr.aria-pressed]="activePresetId === preset.id"
-            (click)="selectPreset(preset)"
-          >
-            <span
-              class="theme-option__swatch"
-              aria-hidden="true"
-              [style.background]="
-                'linear-gradient(135deg, ' + preset.background + ' 50%, ' + preset.text + ' 50%)'
-              "
-            ></span>
-            <span class="theme-option__name">{{ preset.name }}</span>
-          </button>
-        }
+      <span class="profile-card__icon" aria-hidden="true">
+        <i class="fa-solid fa-scale-balanced"></i>
+      </span>
+      <div class="profile-card__heading-copy">
+        <h2 id="balance-title">Saldo y movimientos</h2>
+        <p>Decide qué operaciones modifican tu saldo disponible.</p>
       </div>
-    </div>
-
-    <div class="profile-field">
-      <span class="field__label">Colores personalizados</span>
-      <div class="profile-colors">
-        <label class="profile-color">
-          <span class="profile-color__label">Fondo</span>
-          <span class="profile-color__control">
-            <input
-              type="color"
-              name="backgroundColor"
-              [value]="primaryColor"
-              (input)="changeColorBackground($event)"
-            />
-            <code class="profile-color__hex">{{ primaryColor }}</code>
-          </span>
-        </label>
-
-        <label class="profile-color">
-          <span class="profile-color__label">Acento y texto</span>
-          <span class="profile-color__control">
-            <input
-              type="color"
-              name="primaryText"
-              [value]="secundaryColor"
-              (input)="changeColorTitle($event)"
-            />
-            <code class="profile-color__hex">{{ secundaryColor }}</code>
-          </span>
-        </label>
-      </div>
-
-      <p
-        class="profile-contrast"
-        [class.profile-contrast--bad]="!contrastOk"
-        role="status"
-        aria-live="polite"
-      >
-        @if (contrastOk) {
-          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
-          Contraste {{ contrastValue | number: '1.1-1' }}:1 · legible
-        } @else {
-          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-          Contraste {{ contrastValue | number: '1.1-1' }}:1 · insuficiente (mínimo 4,5:1)
-        }
-      </p>
-    </div>
-
-    <button type="button" class="btn btn--primary" (click)="saveSettings()">
-      <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
-      Guardar tema
-    </button>
-  </section>
-
-  <section class="profile-card" aria-labelledby="balance-title">
-    <div class="profile-card__heading">
-      <h2 id="balance-title">Balance y saldos</h2>
-      <p>Activa o desactiva qué operaciones modifican tu saldo disponible.</p>
     </div>
 
     <div class="profile-switches">
@@ -188,10 +290,15 @@
     </p>
   </section>
 
-  <section class="profile-card" aria-labelledby="security-title">
+  <section class="profile-card" id="profile-security" aria-labelledby="security-title">
     <div class="profile-card__heading">
-      <h2 id="security-title">Seguridad</h2>
-      <p>Protege tu sesión en este dispositivo.</p>
+      <span class="profile-card__icon" aria-hidden="true">
+        <i class="fa-solid fa-shield-halved"></i>
+      </span>
+      <div class="profile-card__heading-copy">
+        <h2 id="security-title">Seguridad</h2>
+        <p>Protege tu sesión en este dispositivo.</p>
+      </div>
     </div>
 
     @if (appLock.isNative) {
@@ -238,35 +345,45 @@
     }
   </section>
 
-  <section class="profile-card" aria-labelledby="session-title">
+  <section class="profile-card" id="profile-account" aria-labelledby="account-title">
     <div class="profile-card__heading">
-      <h2 id="session-title">Sesión</h2>
-      <p>Cierra tu sesión en este dispositivo.</p>
+      <span class="profile-card__icon" aria-hidden="true">
+        <i class="fa-solid fa-user-gear"></i>
+      </span>
+      <div class="profile-card__heading-copy">
+        <h2 id="account-title">Cuenta</h2>
+        <p>Cierra tu sesión o reinicia los datos de la aplicación.</p>
+      </div>
     </div>
 
     <button type="button" class="btn btn--ghost" (click)="logout()">
       <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
       Cerrar sesión
     </button>
-  </section>
 
-  <section class="profile-card profile-card--danger" aria-labelledby="reset-title">
-    <div class="profile-card__heading">
-      <h2 id="reset-title">Restablecer aplicación</h2>
-      <p>
-        Borra todos tus movimientos, deudas, préstamos, metas, saldos e historial, y restaura el
-        tema y la moneda por defecto. Tu cuenta se conservará.
-      </p>
+    <div class="profile-danger-zone">
+      <div class="profile-danger-zone__copy">
+        <h3>Restablecer aplicación</h3>
+        <p>
+          Borra todos tus movimientos, deudas, préstamos, metas, saldos e historial, y restaura el
+          tema y la moneda por defecto. Tu cuenta se conservará.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="btn profile-reset"
+        [disabled]="isResetting()"
+        (click)="askReset()"
+      >
+        @if (isResetting()) {
+          <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+        } @else {
+          <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
+        }
+        Restablecer toda la app
+      </button>
     </div>
-
-    <button type="button" class="btn profile-reset" [disabled]="isResetting()" (click)="askReset()">
-      @if (isResetting()) {
-        <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
-      } @else {
-        <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
-      }
-      Restablecer toda la app
-    </button>
   </section>
 </section>
 

@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
+import { Component, computed, DOCUMENT, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -8,7 +8,12 @@ import { BiometricLoginService } from '../../services/biometric-login';
 import { CacheService } from '../../services/cache';
 import { ProfileService } from '../../services/profile';
 import { SessionService } from '../../services/session';
-import { THEME_PRESETS, ThemeService, type ThemePreset } from '../../services/theme';
+import {
+  isLightThemeBackground,
+  THEME_PRESETS,
+  ThemeService,
+  type ThemePreset,
+} from '../../services/theme';
 import { ToastService } from '../../services/toast';
 import { contrastRatio, MIN_CONTRAST } from '../../utils/contrast';
 import { StatusLoad } from '../../components/status-load/status-load';
@@ -40,6 +45,7 @@ export class Profile implements OnInit, OnDestroy {
   private readonly session = inject(SessionService);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
 
   readonly isLoading = signal(false);
   readonly isResetting = signal(false);
@@ -53,10 +59,12 @@ export class Profile implements OnInit, OnDestroy {
   readonly initial = computed(() => this.username().trim().charAt(0).toUpperCase() || 'Z');
 
   readonly themePresets = THEME_PRESETS;
+  readonly darkThemes = THEME_PRESETS.filter((preset) => preset.mode === 'dark');
+  readonly lightThemes = THEME_PRESETS.filter((preset) => preset.mode === 'light');
 
   primaryColor = this.theme.background();
   secundaryColor = this.theme.text();
-  private themeDirty = false;
+  themeDirty = false;
 
   /** Tema predefinido que coincide con los colores actuales (si hay). */
   get activePresetId(): string | null {
@@ -71,6 +79,16 @@ export class Profile implements OnInit, OnDestroy {
     );
   }
 
+  get activeThemeName(): string {
+    return (
+      this.themePresets.find((preset) => preset.id === this.activePresetId)?.name ?? 'Personalizado'
+    );
+  }
+
+  get modeLabel(): string {
+    return isLightThemeBackground(this.primaryColor) ? 'Claro' : 'Oscuro';
+  }
+
   get contrastValue(): number {
     return contrastRatio(this.primaryColor, this.secundaryColor);
   }
@@ -79,10 +97,18 @@ export class Profile implements OnInit, OnDestroy {
     return this.contrastValue >= MIN_CONTRAST;
   }
 
+  /** Los temas predefinidos se aplican al instante y se guardan. */
   selectPreset(preset: ThemePreset) {
+    this.theme.commit(preset.background, preset.text);
     this.primaryColor = preset.background;
     this.secundaryColor = preset.text;
-    this.previewTheme();
+    this.themeDirty = false;
+    this.toast.success(`Tema «${preset.name}» aplicado.`);
+  }
+
+  scrollToSection(id: string) {
+    const section = this.document.getElementById(id);
+    section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   ngOnInit(): void {
@@ -275,14 +301,22 @@ export class Profile implements OnInit, OnDestroy {
 
     if (ratio < MIN_CONTRAST) {
       this.toast.error(
-        `El contraste entre fondo y texto es ${ratio.toFixed(1)}:1. Necesitas al menos 4.5:1 para que la app sea legible.`,
+        `El contraste entre fondo y acento es ${ratio.toFixed(1)}:1. Necesitas al menos 4.5:1 para que la app sea legible.`,
       );
       return;
     }
 
     this.theme.commit(this.primaryColor, this.secundaryColor);
     this.themeDirty = false;
-    this.toast.success('Tema guardado.');
+    this.toast.success('Tema personalizado guardado.');
+  }
+
+  discardThemeChanges() {
+    this.theme.restore();
+    this.primaryColor = this.theme.background();
+    this.secundaryColor = this.theme.text();
+    this.themeDirty = false;
+    this.toast.info('Cambios de color descartados.');
   }
 
   askReset() {

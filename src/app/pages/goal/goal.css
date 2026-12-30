@@ -45,7 +45,7 @@
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background-color: rgba(255, 255, 255, 0.035);
+  background-color: var(--surfaceSoft);
 }
 
 .saving-tabs button {
@@ -68,7 +68,7 @@
 }
 
 .saving-tabs button.active {
-  background-color: rgba(134, 199, 237, 0.14);
+  background-color: var(--accentSoft);
   color: var(--primaryText);
   box-shadow: inset 0 0 0 1px var(--borderStrong);
 }
@@ -85,7 +85,7 @@
   padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background-color: rgba(255, 255, 255, 0.035);
+  background-color: var(--surfaceSoft);
 }
 
 .saving-goal h4 {
@@ -107,7 +107,7 @@
   padding: 16px;
   border: 1px solid var(--border);
   border-radius: 16px;
-  background-color: rgba(255, 255, 255, 0.035);
+  background-color: var(--surfaceSoft);
 }
 
 .mainGoal h3 {
