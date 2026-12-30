@@ -112,6 +112,35 @@ form .btn {
   margin-top: 4px;
 }
 
+.auth__divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--secundaryText);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.auth__divider::before,
+.auth__divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background-color: var(--border);
+}
+
+.auth__biometric {
+  width: 100%;
+}
+
+.auth__biometric-hint {
+  margin-top: -6px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--secundaryText);
+}
+
 .auth__switch {
   margin-top: 4px;
   text-align: center;

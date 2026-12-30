@@ -11,6 +11,7 @@ const TRUSTED_CLIENT_HEADER = 'ZentApp';
 const isPublicAuthRequest = (url: string) =>
   url.includes('/auth/user/login') ||
   url.includes('/auth/user/record') ||
+  url.includes('/auth/biometric/login') ||
   url.includes('/auth/session') ||
   url.includes('/auth/user/logout');
 

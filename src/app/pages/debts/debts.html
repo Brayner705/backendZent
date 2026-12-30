@@ -17,6 +17,25 @@
         Nueva deuda
       </button>
 
+      @if (debtTotals.length > 0) {
+        <div class="totals-card" role="group" aria-label="Totales de deudas">
+          <h4 class="totals-card__title">Total de deudas</h4>
+          @for (total of debtTotals; track total.currency) {
+            <div class="totals-card__entry">
+              <span class="totals-card__label">Pendiente</span>
+              <span class="totals-card__amount amount">
+                {{ total.pending | number: '1.2-2' }} {{ currency.symbol(total.currency) }}
+              </span>
+              <span class="totals-card__meta">
+                Pagado {{ total.paid | number: '1.2-2' }} de
+                {{ total.original | number: '1.2-2' }}
+                {{ currency.symbol(total.currency) }}
+              </span>
+            </div>
+          }
+        </div>
+      }
+
       <div class="Debts">
         <h4>Deudas activas</h4>
 
@@ -40,6 +59,17 @@
                 {{ debt.saveDebtTotal | number: '1.2-2' }}
                 {{ currency.symbol(debt.currency) }}
               </span>
+              @if (debt.totalDebt > 0) {
+                <span class="entry-remaining">
+                  Falta por pagar:
+                  <strong
+                    >{{ debt.totalDebt | number: '1.2-2' }}
+                    {{ currency.symbol(debt.currency) }}</strong
+                  >
+                </span>
+              } @else {
+                <span class="entry-remaining entry-remaining--done">Pagada por completo</span>
+              }
               <span class="containerBar" aria-hidden="true">
                 <span class="fillBar" [style.width.%]="debt.percentagePaid">
                   {{ debt.percentagePaid }}%

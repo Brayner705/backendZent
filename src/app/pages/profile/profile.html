@@ -42,31 +42,87 @@
       </p>
     </div>
 
-    <div class="profile-colors">
-      <label class="profile-color">
-        <span class="field__label">Color principal</span>
-        <input
-          type="color"
-          name="backgroundColor"
-          [value]="primaryColor"
-          (input)="changeColorBackground($event)"
-        />
-      </label>
+  </section>
 
-      <label class="profile-color">
-        <span class="field__label">Color de texto</span>
-        <input
-          type="color"
-          name="primaryText"
-          [value]="secundaryColor"
-          (input)="changeColorTitle($event)"
-        />
-      </label>
+  <section class="profile-card" aria-labelledby="theme-title">
+    <div class="profile-card__heading">
+      <h2 id="theme-title">Tema y colores</h2>
+      <p>Elige un tema predefinido o personaliza el fondo y el color de acento.</p>
+    </div>
+
+    <div class="profile-themes">
+      <span class="field__label">Temas</span>
+      <div class="theme-grid" role="group" aria-label="Temas de la aplicación">
+        @for (preset of themePresets; track preset.id) {
+          <button
+            type="button"
+            class="theme-option"
+            [class.theme-option--active]="activePresetId === preset.id"
+            [attr.aria-pressed]="activePresetId === preset.id"
+            (click)="selectPreset(preset)"
+          >
+            <span
+              class="theme-option__swatch"
+              aria-hidden="true"
+              [style.background]="
+                'linear-gradient(135deg, ' + preset.background + ' 50%, ' + preset.text + ' 50%)'
+              "
+            ></span>
+            <span class="theme-option__name">{{ preset.name }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="profile-field">
+      <span class="field__label">Colores personalizados</span>
+      <div class="profile-colors">
+        <label class="profile-color">
+          <span class="profile-color__label">Fondo</span>
+          <span class="profile-color__control">
+            <input
+              type="color"
+              name="backgroundColor"
+              [value]="primaryColor"
+              (input)="changeColorBackground($event)"
+            />
+            <code class="profile-color__hex">{{ primaryColor }}</code>
+          </span>
+        </label>
+
+        <label class="profile-color">
+          <span class="profile-color__label">Acento y texto</span>
+          <span class="profile-color__control">
+            <input
+              type="color"
+              name="primaryText"
+              [value]="secundaryColor"
+              (input)="changeColorTitle($event)"
+            />
+            <code class="profile-color__hex">{{ secundaryColor }}</code>
+          </span>
+        </label>
+      </div>
+
+      <p
+        class="profile-contrast"
+        [class.profile-contrast--bad]="!contrastOk"
+        role="status"
+        aria-live="polite"
+      >
+        @if (contrastOk) {
+          <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+          Contraste {{ contrastValue | number: '1.1-1' }}:1 · legible
+        } @else {
+          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+          Contraste {{ contrastValue | number: '1.1-1' }}:1 · insuficiente (mínimo 4,5:1)
+        }
+      </p>
     </div>
 
     <button type="button" class="btn btn--primary" (click)="saveSettings()">
       <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
-      Guardar preferencias
+      Guardar tema
     </button>
   </section>
 
@@ -146,10 +202,10 @@
         "
       >
         <span class="profile-switch__copy">
-          <strong>Desbloqueo con huella o PIN</strong>
+          <strong>Desbloqueo y login con huella</strong>
           <small>
-            Pide tu huella, Face ID o el PIN, patrón o contraseña del teléfono al abrir la app o
-            volver a ella.
+            Pide tu huella, Face ID o el PIN del teléfono al abrir la app y permite entrar con
+            huella desde la pantalla de inicio de sesión.
           </small>
         </span>
         <input
@@ -170,7 +226,7 @@
         } @else if (!appLock.available()) {
           Configura una huella, rostro o PIN/patrón en tu teléfono para activarlo.
         } @else if (appLock.enabled()) {
-          Activo: la app se bloqueará al abrirla o volver a ella.
+          Activo: la app se bloqueará al abrirla y podrás entrar con huella desde el login.
         } @else {
           Se pedirá tu huella o el PIN del teléfono para desbloquear la app.
         }

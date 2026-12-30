@@ -17,6 +17,25 @@
         Agregar préstamo
       </button>
 
+      @if (loanTotals.length > 0) {
+        <div class="totals-card" role="group" aria-label="Totales de préstamos">
+          <h4 class="totals-card__title">Total de préstamos</h4>
+          @for (total of loanTotals; track total.currency) {
+            <div class="totals-card__entry">
+              <span class="totals-card__label">Por cobrar</span>
+              <span class="totals-card__amount amount">
+                {{ total.pending | number: '1.2-2' }} {{ currency.symbol(total.currency) }}
+              </span>
+              <span class="totals-card__meta">
+                Prestado {{ total.lent | number: '1.2-2' }} · Cobrado
+                {{ total.paid | number: '1.2-2' }}
+                {{ currency.symbol(total.currency) }}
+              </span>
+            </div>
+          }
+        </div>
+      }
+
       <div class="trend">
         <h4>Distribución de préstamos</h4>
         <apx-chart
@@ -64,6 +83,17 @@
                 {{ loan.totalLoanded | number: '1.2-2' }}
                 {{ currency.symbol(loan.currency) }}
               </span>
+              @let remaining = remainingOf(loan);
+              @if (remaining > 0) {
+                <span class="entry-remaining">
+                  Falta por cobrar:
+                  <strong
+                    >{{ remaining | number: '1.2-2' }} {{ currency.symbol(loan.currency) }}</strong
+                  >
+                </span>
+              } @else {
+                <span class="entry-remaining entry-remaining--done">Cobrado por completo</span>
+              }
               <span class="containerBar" aria-hidden="true">
                 <span class="fillBar" [style.width.%]="loan.percentage"
                   >{{ loan.percentage }}%</span

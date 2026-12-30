@@ -294,6 +294,23 @@ svg {
   color: var(--secundaryText);
 }
 
+.entry-remaining {
+  font-size: 0.82rem;
+  color: var(--secundaryText);
+}
+
+.entry-remaining strong {
+  font-family: 'Roboto Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--textTitle);
+}
+
+.entry-remaining--done {
+  font-weight: 600;
+  color: var(--success);
+}
+
 /* Utilidad para lectores de pantalla */
 .visually-hidden {
   position: absolute !important;
@@ -341,6 +358,58 @@ svg {
   background-color: rgba(134, 199, 237, 0.14);
   color: var(--primaryText);
   box-shadow: inset 0 0 0 1px var(--borderStrong);
+}
+
+/* Resumen de totales (deudas / préstamos) por moneda */
+.totals-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.035);
+}
+
+.totals-card__title {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--secundaryText);
+}
+
+.totals-card__entry {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.totals-card__entry:first-of-type {
+  padding-top: 0;
+  border-top: none;
+}
+
+.totals-card__label {
+  font-size: 0.9rem;
+  color: var(--secundaryText);
+}
+
+.totals-card__amount {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--textTitle);
+  text-align: right;
+}
+
+.totals-card__meta {
+  grid-column: 1 / -1;
+  font-size: 0.78rem;
+  color: var(--secundaryText);
 }
 
 /* Acción principal de cada página (añadir ingreso/gasto/deuda/...) */

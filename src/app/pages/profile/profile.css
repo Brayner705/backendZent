@@ -114,6 +114,68 @@
   box-shadow: 0 0 0 3px rgba(134, 199, 237, 0.15);
 }
 
+.profile-themes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 8px;
+}
+
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background-color: rgba(255, 255, 255, 0.025);
+  color: var(--textTitle);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: left;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.theme-option:hover {
+  border-color: var(--borderStrong);
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.theme-option:active {
+  transform: scale(0.98);
+}
+
+.theme-option--active {
+  border-color: var(--primaryText);
+  background-color: rgba(134, 199, 237, 0.1);
+  box-shadow: inset 0 0 0 1px var(--primaryText);
+}
+
+.theme-option__swatch {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 50%;
+}
+
+.theme-option__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .profile-colors {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -126,14 +188,60 @@
   gap: 6px;
 }
 
-.profile-color input[type='color'] {
-  width: 100%;
-  height: 46px;
-  padding: 4px;
+.profile-color__label {
+  font-size: 0.8rem;
+  color: var(--secundaryText);
+}
+
+.profile-color__control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 10px 5px 5px;
   border: 1px solid var(--border);
   border-radius: 12px;
+  background-color: rgba(0, 0, 0, 0.22);
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.profile-color__control:focus-within {
+  border-color: var(--primaryText);
+  box-shadow: 0 0 0 3px rgba(134, 199, 237, 0.15);
+}
+
+.profile-color__control input[type='color'] {
+  flex-shrink: 0;
+  width: 48px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 9px;
   background: transparent;
   cursor: pointer;
+}
+
+.profile-color__hex {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: 'Roboto Mono', ui-monospace, SFMono-Regular, monospace;
+  font-size: 0.82rem;
+  color: var(--secundaryText);
+  text-transform: uppercase;
+}
+
+.profile-contrast {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--success);
+}
+
+.profile-contrast--bad {
+  color: var(--danger);
 }
 
 .profile-card .btn {

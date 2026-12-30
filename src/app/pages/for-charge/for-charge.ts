@@ -11,9 +11,23 @@ import { StatusLoad } from '../../components/status-load/status-load';
 import { ConfirmDialogComponent } from '../../components/confirm-dialog/confirm-dialog';
 import { NgxMaskDirective } from 'ngx-mask';
 import { ModalDirective } from '../../directives/accessible-modal';
-import { formatMaskedAmount, isPositiveAmount, parseMaskedAmount } from '../../utils/money';
+import {
+  formatMaskedAmount,
+  isPositiveAmount,
+  parseMaskedAmount,
+  round2,
+} from '../../utils/money';
 import type { Loan as LoanModel, LoanCreate, LoanEdit } from '../../interfaces/loan';
 import type { CurrencyCode } from '../../interfaces/currency';
+
+export interface LoanTotals {
+  currency: CurrencyCode;
+  lent: number;
+  paid: number;
+  pending: number;
+}
+
+const CURRENCY_ORDER: CurrencyCode[] = ['VES', 'USD', 'PEN'];
 
 @Component({
   selector: 'app-for-charge',
@@ -60,6 +74,8 @@ export class ForCharge implements OnInit {
 
   /** Lista filtrada según la categoría activa. */
   loans: LoanModel[] = [];
+  /** Totales de todos los préstamos, separados por moneda. */
+  loanTotals: LoanTotals[] = [];
   /** Todos los préstamos del usuario (para la gráfica). */
   private allLoans: LoanModel[] = [];
 
@@ -146,7 +162,32 @@ export class ForCharge implements OnInit {
     });
 
     this.series = [client, friend, others];
+    this.computeTotals();
     this.filterLoans();
+  }
+
+  /** Suma prestado, cobrado y pendiente de todos los préstamos, por moneda. */
+  private computeTotals() {
+    const totals = new Map<CurrencyCode, LoanTotals>();
+
+    for (const loan of this.allLoans) {
+      const currency = loan.currency || 'VES';
+      const current = totals.get(currency) ?? {
+        currency,
+        lent: 0,
+        paid: 0,
+        pending: 0,
+      };
+
+      current.lent = round2(current.lent + (Number(loan.totalLoanded) || 0));
+      current.paid = round2(current.paid + (Number(loan.totalPaid) || 0));
+      current.pending = round2(current.lent - current.paid);
+      totals.set(currency, current);
+    }
+
+    this.loanTotals = CURRENCY_ORDER.filter((currency) => totals.has(currency)).map(
+      (currency) => totals.get(currency) as LoanTotals,
+    );
   }
 
   private filterLoans() {
@@ -169,6 +210,11 @@ export class ForCharge implements OnInit {
   selectItem(index: number) {
     this.activeIndex = index;
     this.filterLoans();
+  }
+
+  /** Monto que falta por cobrar de un préstamo. */
+  remainingOf(loan: LoanModel): number {
+    return round2(Math.max(0, (Number(loan.totalLoanded) || 0) - (Number(loan.totalPaid) || 0)));
   }
 
   openLoanForm() {

@@ -5,6 +5,7 @@ import { Goals } from '../models/goal.js';
 import { Loans } from '../models/loans.js';
 import { History } from '../models/history.js';
 import { HistoryArchive } from '../models/historyArchive.js';
+import { DeviceToken } from '../models/deviceToken.js';
 import { dropLegacyGlobalIndexes } from '../utils/indexes.js';
 
 /**
@@ -26,7 +27,7 @@ const main = async () => {
 
   await dropLegacyGlobalIndexes();
 
-  for (const model of [Debts, Goals, Loans, History, HistoryArchive]) {
+  for (const model of [Debts, Goals, Loans, History, HistoryArchive, DeviceToken]) {
     await model.syncIndexes();
     const indexes = await model.collection.indexes();
     console.log(`- ${model.modelName}: ${indexes.map((index) => index.name).join(', ')}`);

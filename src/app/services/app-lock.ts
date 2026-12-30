@@ -144,6 +144,14 @@ export class AppLockService {
     return this.prompt();
   }
 
+  /**
+   * Pide huella/Face ID/PIN sin depender de la pantalla de bloqueo.
+   * Lo usa el login biométrico de la pantalla de inicio de sesión.
+   */
+  authenticate(): Promise<boolean> {
+    return this.prompt();
+  }
+
   /** Limpia el estado local al cerrar sesión desde la pantalla de bloqueo. */
   reset(): void {
     this.isLocked.set(false);

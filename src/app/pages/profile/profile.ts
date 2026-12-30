@@ -1,13 +1,14 @@
 import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { CurrencyService, type PrimaryCurrencyCode } from '../../services/currency';
 import { AppLockService } from '../../services/app-lock';
+import { BiometricLoginService } from '../../services/biometric-login';
 import { CacheService } from '../../services/cache';
 import { ProfileService } from '../../services/profile';
 import { SessionService } from '../../services/session';
-import { ThemeService } from '../../services/theme';
+import { THEME_PRESETS, ThemeService, type ThemePreset } from '../../services/theme';
 import { ToastService } from '../../services/toast';
 import { contrastRatio, MIN_CONTRAST } from '../../utils/contrast';
 import { StatusLoad } from '../../components/status-load/status-load';
@@ -24,7 +25,7 @@ const PROFILE_CACHE_KEY = 'profile:v2';
 
 @Component({
   selector: 'app-profile',
-  imports: [FormsModule, DatePipe, StatusLoad, ConfirmDialogComponent],
+  imports: [FormsModule, DatePipe, DecimalPipe, StatusLoad, ConfirmDialogComponent],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
 })
@@ -32,6 +33,7 @@ export class Profile implements OnInit, OnDestroy {
   readonly currency = inject(CurrencyService);
   readonly theme = inject(ThemeService);
   readonly appLock = inject(AppLockService);
+  readonly biometric = inject(BiometricLoginService);
 
   private readonly profileService = inject(ProfileService);
   private readonly cache = inject(CacheService);
@@ -50,9 +52,38 @@ export class Profile implements OnInit, OnDestroy {
   readonly balanceSettings = signal<BalanceSettings>(DEFAULT_BALANCE_SETTINGS);
   readonly initial = computed(() => this.username().trim().charAt(0).toUpperCase() || 'Z');
 
+  readonly themePresets = THEME_PRESETS;
+
   primaryColor = this.theme.background();
   secundaryColor = this.theme.text();
   private themeDirty = false;
+
+  /** Tema predefinido que coincide con los colores actuales (si hay). */
+  get activePresetId(): string | null {
+    const background = this.primaryColor.toLowerCase();
+    const text = this.secundaryColor.toLowerCase();
+
+    return (
+      this.themePresets.find(
+        (preset) =>
+          preset.background.toLowerCase() === background && preset.text.toLowerCase() === text,
+      )?.id ?? null
+    );
+  }
+
+  get contrastValue(): number {
+    return contrastRatio(this.primaryColor, this.secundaryColor);
+  }
+
+  get contrastOk(): boolean {
+    return this.contrastValue >= MIN_CONTRAST;
+  }
+
+  selectPreset(preset: ThemePreset) {
+    this.primaryColor = preset.background;
+    this.secundaryColor = preset.text;
+    this.previewTheme();
+  }
 
   ngOnInit(): void {
     void this.appLock.refreshAvailability();
@@ -160,6 +191,7 @@ export class Profile implements OnInit, OnDestroy {
       input.checked = enabled;
 
       if (enabled) {
+        this.registerBiometricCredential();
         this.toast.success('Desbloqueo con huella o PIN activado.');
       } else {
         const message = this.appLock.errorMessage() ?? 'No se pudo activar el bloqueo.';
@@ -175,9 +207,22 @@ export class Profile implements OnInit, OnDestroy {
     }
 
     this.appLock.disable();
+    this.biometric.revokeDevice();
     this.isUpdatingLock.set(false);
     input.checked = false;
     this.toast.info('Desbloqueo con huella o PIN desactivado.');
+  }
+
+  /** Guarda la credencial que permite entrar desde el login con la huella. */
+  private registerBiometricCredential() {
+    this.biometric.registerDevice(this.username()).subscribe({
+      error: (err) => {
+        console.error('No se pudo preparar el login biométrico: ', err);
+        this.toast.warning(
+          'El bloqueo se activó, pero el login con huella no se pudo preparar. Inténtalo de nuevo.',
+        );
+      },
+    });
   }
 
   private previewTheme() {
@@ -237,7 +282,7 @@ export class Profile implements OnInit, OnDestroy {
 
     this.theme.commit(this.primaryColor, this.secundaryColor);
     this.themeDirty = false;
-    this.toast.success('Preferencias guardadas.');
+    this.toast.success('Tema guardado.');
   }
 
   askReset() {

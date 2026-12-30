@@ -18,6 +18,22 @@ export interface SessionResponse {
   username: string;
 }
 
+export interface BiometricRegisterResponse {
+  message: string;
+  status: string;
+  token: string;
+  expiresAt: string;
+}
+
+export interface BiometricLoginResponse {
+  message: string;
+  status: string;
+  userId: string;
+  username: string;
+  token: string;
+  expiresAt: string;
+}
+
 export interface RegisterResponse {
   message: string;
   status: boolean;

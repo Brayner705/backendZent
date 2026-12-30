@@ -56,6 +56,29 @@
         {{ loading ? 'Entrando…' : 'Entrar' }}
       </button>
 
+      @if (appLock.isNative && biometric.hasCredential() && appLock.available()) {
+        <div class="auth__divider" aria-hidden="true"><span>o</span></div>
+
+        <button
+          type="button"
+          class="btn btn--ghost auth__biometric"
+          [disabled]="biometricLoading() || loading"
+          (click)="loginWithBiometrics()"
+        >
+          @if (biometricLoading()) {
+            <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+            Comprobando…
+          } @else {
+            <i class="fa-solid fa-fingerprint" aria-hidden="true"></i>
+            Entrar con huella
+          }
+        </button>
+
+        @if (biometric.username(); as savedUser) {
+          <p class="auth__biometric-hint">Cuenta guardada: {{ savedUser }}</p>
+        }
+      }
+
       <p class="auth__switch">¿No tienes cuenta? <a routerLink="/record">Regístrate</a></p>
     </form>
   </div>

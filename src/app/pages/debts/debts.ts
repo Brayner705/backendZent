@@ -10,7 +10,12 @@ import { CurrencyService } from '../../services/currency';
 import { StatusLoad } from '../../components/status-load/status-load';
 import { ConfirmDialogComponent } from '../../components/confirm-dialog/confirm-dialog';
 import { ModalDirective } from '../../directives/accessible-modal';
-import { formatMaskedAmount, isPositiveAmount, parseMaskedAmount } from '../../utils/money';
+import {
+  formatMaskedAmount,
+  isPositiveAmount,
+  parseMaskedAmount,
+  round2,
+} from '../../utils/money';
 import type {
   Debt,
   DebtEditInterface,
@@ -18,6 +23,15 @@ import type {
   DebtUpdateInterface,
 } from '../../interfaces/debts';
 import type { CurrencyCode } from '../../interfaces/currency';
+
+export interface DebtTotals {
+  currency: CurrencyCode;
+  pending: number;
+  paid: number;
+  original: number;
+}
+
+const CURRENCY_ORDER: CurrencyCode[] = ['VES', 'USD', 'PEN'];
 
 @Component({
   selector: 'app-debts',
@@ -58,6 +72,7 @@ export class Debts implements OnInit {
   selectedCurrency: CurrencyCode = 'VES';
 
   allDebts: Debt[] = [];
+  debtTotals: DebtTotals[] = [];
   typeDebts = false;
 
   readonly DebtsForm = this.fb.group({
@@ -116,10 +131,35 @@ export class Debts implements OnInit {
 
   private applyDebts(debts: Debt[]) {
     this.allDebts = debts;
+    this.computeTotals();
 
     if (this.displayDebts === 0 || this.displayDebts === 1) {
       this.displayDebts = debts.length > 0 ? 1 : 0;
     }
+  }
+
+  /** Suma pendiente, pagado y original de todas las deudas, separado por moneda. */
+  private computeTotals() {
+    const totals = new Map<CurrencyCode, DebtTotals>();
+
+    for (const debt of this.allDebts) {
+      const currency = debt.currency || 'VES';
+      const current = totals.get(currency) ?? {
+        currency,
+        pending: 0,
+        paid: 0,
+        original: 0,
+      };
+
+      current.pending = round2(current.pending + (Number(debt.totalDebt) || 0));
+      current.paid = round2(current.paid + (Number(debt.totalPaid) || 0));
+      current.original = round2(current.original + (Number(debt.saveDebtTotal) || 0));
+      totals.set(currency, current);
+    }
+
+    this.debtTotals = CURRENCY_ORDER.filter((currency) => totals.has(currency)).map(
+      (currency) => totals.get(currency) as DebtTotals,
+    );
   }
 
   private afterMutation(debts: Debt[], message: string) {
@@ -128,6 +168,7 @@ export class Debts implements OnInit {
     this.selectedDebt = null;
     this.editingDebtId = null;
     this.allDebts = debts;
+    this.computeTotals();
     this.displayDebts = debts.length > 0 ? 1 : 0;
     this.toast.success(message);
   }

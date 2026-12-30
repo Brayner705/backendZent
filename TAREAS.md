@@ -1,6 +1,6 @@
 # Tareas — ZentDinero
 
-Última actualización: 2026-12-23
+Última actualización: 2026-12-30
 
 Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se puede hacer desde el código).
 
@@ -213,3 +213,14 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[!]` requiere tu acción (no se pued
 - [x] **UI**: selector grande **Bs / $** en el tablero con el saldo principal destacado; moneda principal sincronizada en Perfil; las operaciones muestran aviso de conversión automática cuando se registran en la otra moneda.
 - [x] **Tablero con ambas monedas**: se muestra el saldo principal en grande según la moneda elegida en Perfil y debajo, más pequeño y atenuado, el equivalente en la otra moneda usando la tasa BCV del día.
 - [x] Validación: integración local de conversión/migración **45/45 OK** (ingresos, gastos, metas, deudas, préstamos, cambio VES↔USD, PEN separado y migración legada), backend **37/37**, `pnpm lint` OK, `pnpm build` OK y **Karma 14/14**.
+
+## ✅ Fase 12 — Totales de deudas/préstamos y login con huella (implementada y validada)
+
+- [x] **Totales en Deudas y Préstamos**: tarjeta de resumen por moneda con el pendiente, pagado y monto original de las deudas, y lo prestado, cobrado y por cobrar de los préstamos (`totals-card` en `styles.css`).
+- [x] **Login con huella en la pantalla de inicio de sesión**: al activar el bloqueo en Perfil se guarda una credencial opaca del dispositivo (nunca la contraseña); tras validar la huella, Face ID o el PIN con el sistema operativo, la credencial se intercambia por una sesión.
+- [x] **Backend** (`POST /auth/biometric/register|login|revoke`): la credencial se guarda solo como hash SHA-256, caduca a los 60 días (índice TTL), se rota en cada uso, se limita a 5 dispositivos por usuario y se revoca al desactivar la huella en Perfil. El login biométrico usa el mismo rate limit que el login normal.
+- [x] Validación: integración local del flujo biométrico **11/11 OK** (registro, solo hash en la base, login, rotación, token usado/inventado/caducado rechazado y revocación), backend **44/44 tests**, `pnpm lint` OK y `pnpm build` OK.
+- [x] **Falta por pagar/cobrar en cada tarjeta**: las tarjetas de deudas y préstamos muestran el monto restante en su moneda («Falta por pagar / Falta por cobrar») y un aviso cuando ya está saldada.
+- [x] **Temas en Perfil**: 8 temas predefinidos (Océano, Esmeralda, Medianoche, Atardecer, Bosque, Grafito, Rosa, Dorado) con contraste AA verificado, selector de colores personalizados con código hex visible e indicador de contraste en vivo.
+- [ ] Probar el flujo de huella en un dispositivo Android real.
+- [ ] Si se quiere más seguridad: mover la credencial biométrica de `localStorage` a un almacén cifrado del dispositivo (Keystore).

@@ -7,6 +7,7 @@ import { requireAuth } from './auth.js';
 import { ensurePrimaryCurrencyReady } from './utils/primaryCurrency.js';
 import incomeRoutes from './routes/incomeRoutes.js';
 import loginRoutes from './routes/loginRoutes.js';
+import biometricRoutes from './routes/biometricRoutes.js';
 import registerRouter from './routes/registerRoutes.js';
 import historyRoutes from './routes/historyRoutes.js';
 import spentRoutes from './routes/spentRoutes.js';
@@ -117,11 +118,13 @@ const errorReportLimiter = rateLimit({
 });
 
 app.use('/auth/user/login', loginLimiter);
+app.use('/auth/biometric/login', loginLimiter);
 app.use('/auth/user/record', registerLimiter);
 app.use('/errors', errorReportLimiter);
 
 app.use('/auth', requireTrustedClient);
 app.use('/auth', registerRouter);
+app.use('/auth', biometricRoutes);
 app.use('/auth', loginRoutes);
 app.use('/errors', errorRoutes);
 app.use('/exchange-rate', exchangeRateRoutes);
